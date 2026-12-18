@@ -1,0 +1,1 @@
+@fontsource/public-sans@5.3.1 (npm), files/*.woff2, SIL Open Font License 1.1.

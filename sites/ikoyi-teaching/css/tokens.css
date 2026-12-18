@@ -1,0 +1,18 @@
+/* Ikoyi Teaching Hospital (Hospital A). Navy, Source Serif 4 headings, Source Sans 3 text. */
+:root {
+  --site-primary: #1E3768;
+  --site-primary-hover: #152850;
+  --site-primary-tint: #E6EBF4;
+  --site-primary-line: #C3CDE0;
+  --site-ink: #18202E;
+  --site-text-2: #4B5566;
+  --site-page: #F4F6FA;
+  --site-paper: #FFFFFF;
+  --site-line: #D6DCE6;
+  --site-alert: #B3261E;
+  --site-heading-font: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --site-font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-radius: 2px;
+  --ns-primary: var(--site-primary);
+  --ns-accent: var(--site-ink);
+}

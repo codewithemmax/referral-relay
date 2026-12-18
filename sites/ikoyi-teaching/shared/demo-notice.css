@@ -1,0 +1,28 @@
+/*
+ * The demo notice every page of every site shows. One look on all six sites, so a
+ * visitor always knows the hospitals and data are invented. Danfo yellow, ink text.
+ * Source: shared/demo-notice.css. `bun run sync` copies it into each site.
+ */
+.demo-notice {
+  margin: 0;
+  padding: 6px 16px;
+  background: #F2B80F;
+  color: #1A1612;
+  font: 600 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.demo-notice strong {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-right: 0.35em;
+}
+
+@media print {
+  .demo-notice {
+    background: none;
+    border: 2px solid #1A1612;
+  }
+}

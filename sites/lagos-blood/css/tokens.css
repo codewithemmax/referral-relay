@@ -1,0 +1,18 @@
+/* Lagos Blood Service. Crimson, Barlow Condensed headings, Barlow text. */
+:root {
+  --site-primary: #9E1B24;
+  --site-primary-hover: #7C141B;
+  --site-primary-tint: #F7E1E2;
+  --site-primary-line: #E6BBBE;
+  --site-ink: #1F1414;
+  --site-text-2: #5E4C4C;
+  --site-page: #F7F4F3;
+  --site-paper: #FFFFFF;
+  --site-line: #E3D9D8;
+  --site-alert: #9E1B24;
+  --site-heading-font: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --site-font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-radius: 0px;
+  --ns-primary: var(--site-primary);
+  --ns-accent: var(--site-ink);
+}

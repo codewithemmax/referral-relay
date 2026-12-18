@@ -125,5 +125,6 @@ notice, and an 88x31 "Speaks agent" badge linking to its manifest.
   else (scripts, our unit tests, fonts fetch) runs on bun.
 - No npm dependencies planned. Fonts are fetched once by a bun script and committed as
   woff2 with their OFL licences.
-- Local dev: six `serve_site.mjs` processes on three host names (127.0.0.1, localhost,
-  [::1]) and two ports each. That's six small Node processes, fine on 8 GB.
+- Local dev: six `serve_site.mjs` processes, the clinic on `127.0.0.1:8080` alone and the
+  five partners on `localhost:8081-8085` (no IPv6 needed). That's six small Node
+  processes, fine on 8 GB.
