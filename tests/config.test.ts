@@ -25,3 +25,28 @@ for (const site of SITES) {
     expect(await staleness(site)).toEqual([]);
   });
 }
+
+// The hospitals run the same shared code, so their per-site wrappers and their tests must
+// stay identical copies of Ikoyi Teaching's. Each site's data, page and look differ.
+const HOSPITAL_COPIES = [
+  "site.js",
+  "site-actions.js",
+  "bridge/bridge-actions.js",
+  "css/assistant.css",
+  "tests/agentified.test.mjs",
+  "tests/bridge_actions.test.mjs",
+  "tests/scripted_model.mjs",
+  "tests/stub_dialog.mjs",
+  "tests/stub_document.mjs",
+  "tests/stub_element.mjs",
+  "tests/stub_option.mjs",
+];
+for (const site of SITES.filter((s) => s.role === "hospital" && s.id !== "ikoyi-teaching")) {
+  test(`sites/${site.id} keeps the hospitals' shared wrappers and tests in step`, async () => {
+    for (const path of HOSPITAL_COPIES) {
+      const ours = await Bun.file(`sites/${site.id}/${path}`).text();
+      const theirs = await Bun.file(`sites/ikoyi-teaching/${path}`).text();
+      expect(ours === theirs, `${path} differs from sites/ikoyi-teaching/${path}`).toBe(true);
+    }
+  });
+}

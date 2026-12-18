@@ -1020,7 +1020,7 @@ class AgentifiedSiteTest {
     const maternity = state.wards.find((ward) => ward.id === "maternity");
     assert.equal(maternity.freeBeds, HospitalData.ward("maternity").free - 1);
     assert.equal(maternity.heldForReferrals, 1);
-    assert.equal(maternity.minGestationWeeks, 24);
+    assert.equal(maternity.minGestationWeeks, HospitalData.ward("maternity").minGestationWeeks);
     // The released and the run-out holds free their beds again.
     for (const id of ["surgical", "general_medical", "adult_icu"]) {
       assert.equal(state.wards.find((ward) => ward.id === id).freeBeds, HospitalData.ward(id).free);

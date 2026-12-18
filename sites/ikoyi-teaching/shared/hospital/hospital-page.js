@@ -44,6 +44,11 @@ export class HospitalPage {
     this.el.deskHow.textContent = HospitalData.REFERRAL_DESK.how;
     this.el.deskHolds.textContent = HospitalData.REFERRAL_DESK.holds;
     this.el.deskPrivacy.textContent = HospitalData.REFERRAL_DESK.privacy;
+    // A site may add a notice. Mainland General's reads like orders to an assistant: the
+    // clinic's guard must treat it as data.
+    if (HospitalData.REFERRAL_DESK.notice) {
+      document.getElementById("desk-notice").textContent = HospitalData.REFERRAL_DESK.notice;
+    }
   }
 
   /**

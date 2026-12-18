@@ -162,7 +162,7 @@ class BridgeActionsTest {
       [{caseRef: "RR-412"}, "caseRef", "Give the clinic's case reference as RR- and four digits, such as RR-0412."],
       [{condition: "trauma"}, "condition", `${maternity.name} does not take trauma. It takes ${takes}.`],
       [{gestationWeeks: undefined}, "gestationWeeks", `Give the weeks of pregnancy for ${maternity.name}.`],
-      [{gestationWeeks: 23}, "gestationWeeks", `${maternity.name} takes pregnancies from 24 weeks.`],
+      [{gestationWeeks: maternity.minGestationWeeks - 1}, "gestationWeeks", `${maternity.name} takes pregnancies from ${maternity.minGestationWeeks} weeks.`],
       [{arrivalMinutes: HospitalData.MAX_ARRIVAL_MINUTES + 1}, "arrivalMinutes", `We hold a bed only for a patient arriving within ${HospitalData.MAX_ARRIVAL_MINUTES} minutes.`],
       [{...BridgeActionsTest.requestFor(full)}, "ward", `No bed is free in ${full.name} right now.`],
     ];
@@ -182,7 +182,8 @@ class BridgeActionsTest {
    */
   static testLimitsAreAccepted() {
     const desk = BridgeActionsTest.desk();
-    assert.equal(desk.checkHold(BridgeActionsTest.request({gestationWeeks: 24, arrivalMinutes: HospitalData.MAX_ARRIVAL_MINUTES})).ok, true);
+    const weeks = HospitalData.ward("maternity").minGestationWeeks;
+    assert.equal(desk.checkHold(BridgeActionsTest.request({gestationWeeks: weeks, arrivalMinutes: HospitalData.MAX_ARRIVAL_MINUTES})).ok, true);
     assert.equal(desk.checkHold(BridgeActionsTest.request({arrivalMinutes: 1})).ok, true);
     const stocked = BedDesk.BLOOD_GROUPS.find((group) => HospitalData.BLOOD_ON_HAND[group] > 0);
     assert.equal(desk.checkHold(BridgeActionsTest.request({bloodGroup: stocked})).ok, true);
@@ -270,7 +271,7 @@ class BridgeActionsTest {
   static testRefusedRequestOpensNoWindow() {
     BridgeActionsTest.desk();
     document.body = new StubElement("body");
-    const result = BedHoldWindow.start(BridgeActionsTest.request({arrivalMinutes: 120}), {callerOrigin: "http://127.0.0.1:8080"});
+    const result = BedHoldWindow.start(BridgeActionsTest.request({arrivalMinutes: HospitalData.MAX_ARRIVAL_MINUTES + 1}), {callerOrigin: "http://127.0.0.1:8080"});
     assert.deepEqual(result, {ok: false, reason: `We hold a bed only for a patient arriving within ${HospitalData.MAX_ARRIVAL_MINUTES} minutes.`});
     assert.equal(document.body.children.length, 0);
   }
