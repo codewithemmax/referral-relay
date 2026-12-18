@@ -118,7 +118,7 @@ export class ClinicActions {
   static confirmHandover(page) {
     return {
       name: "confirm_handover",
-      description: `Hand case ${ClinicData.CASE.ref} over to the one hospital holding a bed for it: her full name and family phone go to that hospital only. It cannot be undone. Call it only when the visitor asks to hand over. The browser asks the visitor to confirm. The site refuses a hospital that is not holding a bed now, or a case already handed over.`,
+      description: `Hand case ${ClinicData.CASE.ref} over to the one hospital holding a bed for it. It opens that hospital's own handover window, where the visitor types her full name and family phone for that hospital only; you never see or send them. Once the visitor confirms there, it cannot be undone. Call it only when the visitor asks to hand over. The browser asks the visitor to confirm first. The site refuses a hospital that is not holding a bed now, or a case already handed over.`,
       effect: "irreversible",
       inputSchema: {
         type: "object",

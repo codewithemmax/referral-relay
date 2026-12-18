@@ -63,10 +63,10 @@ export class CaseScreens {
       return DeskScreens.notFound(page);
     }
     const label = CaseScreens.TABS.find((item) => item[0] === tab)[1];
-    const held = board.rows.find((row) => row.site === "ikoyi_teaching").status === "accepted" && !kase.handover;
+    const held = kase.handover ? null : CaseScreens.heldBy(board);
     const actions = [h("button.button", {type: "button", onclick: () => window.print()}, icon("print", 16), "Print sheet")];
     if (held && tab !== "handover") {
-      actions.push(h("a.button.primary", {href: "#/case/RR-0412/handover"}, icon("check", 16), "Confirm Hospital A"));
+      actions.push(h("a.button.primary", {href: "#/case/RR-0412/handover"}, icon("check", 16), `Confirm ${held.label}`));
     }
     return {
       title: `${kase.ref} ${label}`,
@@ -78,6 +78,16 @@ export class CaseScreens {
         draw(page, state, kase, board),
       ],
     };
+  }
+
+  /**
+   * Find the hospital holding a bed on the board.
+   *
+   * :param board: The board.
+   * :return: Its row, or null.
+   */
+  static heldBy(board) {
+    return board.rows.find((row) => ClinicData.HOSPITALS.includes(row.site) && row.status === "accepted") || null;
   }
 
   /**
@@ -101,8 +111,9 @@ export class CaseScreens {
    * :return: The buttons.
    */
   static bannerActions(page, actions) {
+    const held = CaseScreens.heldBy(page.getBoard());
     const make = {
-      confirm: () => h("a.button.primary", {href: "#/case/RR-0412/handover"}, "Confirm Hospital A"),
+      confirm: () => h("a.button.primary", {href: "#/case/RR-0412/handover"}, `Confirm ${held ? held.label : "Hospital A"}`),
       ask: () => h("a.button", {href: "#/case/RR-0412/ask"}, icon("chat", 15), "Ask the desk"),
       wider: () => h("a.button.primary", {href: "#/new/sites"}, "Search wider"),
       print: () => h("button.button", {type: "button", onclick: () => window.print()}, icon("print", 15), "Print case sheet"),
@@ -134,14 +145,14 @@ export class CaseScreens {
   static board(page, state, kase, board) {
     const banner = board.banner;
     const quote = banner.quote ? h("figure.banner-quote", {},
-      h("figcaption.caps", {}, board.demoState === "blocked" ? "The draft the guard stopped · never sent" : "The reply, quarantined · never acted on"),
-      h("blockquote" + (board.demoState === "injection" ? ".struck" : ""), {}, banner.quote)) : null;
-    const timer = board.bedHoldSeconds !== null && board.bedHoldSeconds !== undefined && !kase.handover && board.rows[0].status === "accepted"
+      h("figcaption.caps", {}, banner.kicker.startsWith("Privacy guard") ? "The draft the guard stopped · never sent" : "The reply, quarantined · never acted on"),
+      h("blockquote" + (banner.kicker.startsWith("Injection") ? ".struck" : ""), {}, banner.quote)) : null;
+    const timer = board.bedHoldSeconds !== null && board.bedHoldSeconds !== undefined && !kase.handover && CaseScreens.heldBy(board)
       ? h("div.hold-tile", {}, h("p.hold-clock", {"data-count": "bed"}, UI.clock(board.bedHoldSeconds)), h("p", {}, "left on the bed hold"))
       : null;
     const rows = board.rows.map((row) => {
       const [label, tone] = CaseScreens.ROW_STATUS[row.status];
-      const start = row.site === "ikoyi_teaching" ? ClinicData.STATES[board.demoState].holdSeconds : row.site === "lagos_blood" ? 7200 : 120;
+      const start = row.holdStart || 120;
       return h("li.dep-row" + (row.status === "not_asked" ? ".dim" : ""), {},
         h("div.dep-site", {}, h("strong", {}, row.label), h("small", {}, row.travel ? `${row.name.replace(" Hospital", "").replace(" Clinic", "")} · ${row.travel} min` : row.name)),
         h("div.dep-status", {}, h(`span.dep-pill.${tone}`, {}, label)),
@@ -317,19 +328,20 @@ export class CaseScreens {
    * :return: The screen's elements.
    */
   static handover(page, state, kase, board) {
-    const hospital = "ikoyi_teaching";
+    const done = kase.handover;
+    const heldRow = CaseScreens.heldBy(board);
+    const hospital = done ? done.hospital : heldRow ? heldRow.site : "ikoyi_teaching";
     const partner = ClinicData.PARTNERS[hospital];
     const check = page.desk.checkHandover({caseRef: kase.ref, hospital: hospital});
-    const done = kase.handover;
-    const others = ["Mainland General", "Lekki Specialist", "the blood bank", "the insurer"];
+    const others = [...ClinicData.HOSPITALS.filter((id) => id !== hospital).map((id) => ClinicData.PARTNERS[id].short), "the blood bank", "the insurer"];
     const dialog = h("dialog.confirm", {"aria-labelledby": "handover-title", "aria-describedby": "handover-text"},
       h("form", {method: "dialog"},
         h("h2", {id: "handover-title"}, `Send her details to ${partner.name}?`),
-        h("p", {id: "handover-text"}, `Her full name and family phone go to ${partner.name} only. This cannot be undone.`),
+        h("p", {id: "handover-text"}, `${partner.name}'s own handover window opens. You type her full name and family phone there, for ${partner.short} only. Once you confirm there, it cannot be undone.`),
         h("ul.share-list", {}, h("li", {}, icon("check", 14), "Full name"), h("li", {}, icon("check", 14), "Family phone")),
         h("div.modal-actions", {},
           h("button.button", {value: "no", autofocus: true}, "Not yet"),
-          h("button.button.primary", {value: "yes"}, icon("send", 15), "Share with Hospital A"))));
+          h("button.button.primary", {value: "yes"}, icon("send", 15), `Open ${partner.label}'s window`))));
     dialog.addEventListener("close", () => {
       if (dialog.returnValue === "yes") {
         const result = page.confirmHandover({caseRef: kase.ref, hospital: hospital});
@@ -345,7 +357,7 @@ export class CaseScreens {
         h("a.button", {href: "#/case/RR-0412/ledger"}, icon("list", 15), "See it in the ledger"))
       : h("div", {},
         h("h2", {}, `Share her details with ${partner.short} only`),
-        h("p", {}, `${others.slice(0, 3).join(", ")} and ${others[3]} will not see them.${check.ok ? ` The bed is held until 14:34.` : ""}`),
+        h("p", {}, `${others.slice(0, 3).join(", ")} and ${others[3]} will not see them. You type them in ${partner.short}'s own window, so the desk's assistant never carries them.${check.ok && heldRow && heldRow.holdSeconds !== null ? ` The bed hold has ${UI.clock(heldRow.holdSeconds)} left.` : ""}`),
         h("p.caps-label", {}, `Send to ${partner.name}`),
         h("ul.share-boxes", {},
           h("li.on", {}, icon("check", 16), h("span", {}, "Full name"), h("span.share-value", {}, ClinicData.CASE.kept.name)),

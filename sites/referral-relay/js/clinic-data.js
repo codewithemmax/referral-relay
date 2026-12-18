@@ -114,6 +114,7 @@ export class ClinicData {
     timeout: "Hospital timeout",
     blocked: "Blocked request",
     injection: "Injection blocked",
+    live: "Live run",
   };
 
   /**

@@ -77,6 +77,7 @@ export class ClinicPage {
     window.addEventListener("hashchange", this.onRoute.bind(this));
     window.addEventListener("storage", this.render.bind(this));
     document.addEventListener("keydown", this.onKey.bind(this));
+    window.addEventListener("message", this.onHandoverMessage.bind(this));
     setInterval(this.tick.bind(this), 1000);
     if (!location.hash || location.hash === "#") {
       history.replaceState(null, "", ClinicPage.HOME);
@@ -212,18 +213,63 @@ export class ClinicPage {
   }
 
   /**
-   * Hand the case over to the hospital holding a bed. Irreversible: the caller confirms.
+   * Open the handover window of the hospital holding a bed. The nurse types her name and
+   * family phone there, on the hospital's own site; they never pass through this page's
+   * agent. Irreversible once she confirms in that window: the caller confirms first.
    *
    * :param args: An object with caseRef and hospital.
-   * :return: The handover, or {ok: false, reason, field}.
+   * :return: {ok: true, status, hospital, url} or {ok: false, reason, field}.
    */
   confirmHandover(args) {
-    const result = this.desk.confirmHandover(args);
-    if (result.ok) {
-      this.render();
-      this.toast(`${result.hospitalName} has her details.`, `Shared at ${result.time} with this hospital only.`, "#/case/RR-0412/ledger", "View ledger");
+    const result = this.desk.handoverWindow(args, globalThis.location ? globalThis.location.hostname : "");
+    if (!result.ok) {
+      return result;
     }
-    return result;
+    const opened = window.open(result.url, "rr-handover", "popup,width=560,height=720");
+    if (!opened) {
+      return {ok: false, reason: `The browser blocked ${result.hospitalName}'s window. Allow pop-ups for this site, then try again.`, field: "hospital"};
+    }
+    this.pendingHandover = {origin: result.origin, hospital: result.hospital, caseRef: result.caseRef};
+    this.toast(`${result.hospitalName}'s window is open.`, "Type her name and family phone there. Nothing is shared until you confirm in that window.");
+    return {
+      ok: true,
+      status: "window_open",
+      caseRef: result.caseRef,
+      hospital: result.hospital,
+      hospitalName: result.hospitalName,
+      note: `${result.hospitalName}'s handover window is open. The nurse types the name and phone there. Nothing has been shared yet.`,
+    };
+  }
+
+  /**
+   * Hear back from a hospital's handover window. Only the window this page opened, on
+   * the hospital's exact origin, is heard, and its message never holds the name or phone.
+   *
+   * :param event: The message event.
+   */
+  onHandoverMessage(event) {
+    const pending = this.pendingHandover;
+    const data = event.data;
+    if (!pending || event.origin !== pending.origin || !data || data.type !== "rr-handover") {
+      return;
+    }
+    this.pendingHandover = null;
+    if (!data.ok || data.caseRef !== pending.caseRef) {
+      this.toast("Nothing was shared.", String(data.reason || "The hospital's window closed without a handover.").slice(0, 160));
+      return;
+    }
+    const result = this.desk.recordHandover({caseRef: data.caseRef, hospital: pending.hospital, reference: data.reference});
+    this.render();
+    if (result.ok) {
+      this.toast(`${result.hospitalName} has her details.`, `Typed in its own window at ${result.time}. No other site received them.`, "#/case/RR-0412/ledger", "View ledger");
+    }
+  }
+
+  /**
+   * Draw the page again after the live case changed.
+   */
+  refresh() {
+    this.render();
   }
 
   /**
@@ -560,6 +606,10 @@ export class ClinicPage {
    */
   tick() {
     if (!this.root) {
+      return;
+    }
+    if (this.desk.liveExpire()) {
+      this.render();
       return;
     }
     const clock = document.querySelector("#scene-clock");

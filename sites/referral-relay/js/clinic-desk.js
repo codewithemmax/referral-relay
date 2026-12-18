@@ -3,6 +3,7 @@
 // actions and the tests share it. State lives in localStorage on this site's origin,
 // and in memory where storage cannot be used.
 import { ClinicData } from "./clinic-data.js";
+import { LiveCase } from "./live-case.js";
 import { PrivacyGuard, RequestText } from "./request-text.js";
 
 /**
@@ -44,6 +45,7 @@ export class ClinicStore {
       draft: null,
       consents: [],
       handover: null,
+      live: null,
       archived: [],
       tabs: ["#/cases", "#/case/RR-0412/board", "#/case/RR-0411/board", "#/new"],
       tourStep: 0,
@@ -236,6 +238,13 @@ export class ClinicDesk {
     if (state.handover) {
       return "handed_over";
     }
+    if (state.demoState === "live") {
+      const rows = this.liveCase(state).rows;
+      if (ClinicData.HOSPITALS.some((id) => rows[id].status === "accepted")) {
+        return "held";
+      }
+      return ClinicData.HOSPITALS.some((id) => rows[id].status === "waiting") ? "waiting" : "searching";
+    }
     return ClinicData.STATES[state.demoState].caseStatus;
   }
 
@@ -257,6 +266,9 @@ export class ClinicDesk {
    */
   getBoard() {
     const state = this.state();
+    if (state.demoState === "live") {
+      return this.liveBoard(state);
+    }
     const scene = ClinicData.STATES[state.demoState];
     const rows = [];
     for (const [id, partner] of Object.entries(ClinicData.PARTNERS)) {
@@ -277,6 +289,8 @@ export class ClinicDesk {
         status: row.status,
         reason: row.reason,
         holdSeconds: holdSeconds,
+        holdStart: row.hold === "bed" ? scene.holdSeconds : row.hold === "blood" ? 7200 : 120,
+        url: ClinicData.partnerUrl(id, globalThis.location ? globalThis.location.hostname : ""),
       });
     }
     return {
@@ -296,15 +310,18 @@ export class ClinicDesk {
    * :return: The banner.
    */
   banner(state) {
+    if (state.handover) {
+      const partner = ClinicData.PARTNERS[state.handover.hospital];
+      return {tone: "cobalt", kicker: `Handed over · ${partner.name}`, title: `Her details went to ${partner.short} only.`, text: `Confirmed at ${state.handover.time}. The other sites never saw her name or phone number.`, actions: ["ledger"]};
+    }
+    if (state.demoState === "live") {
+      return LiveCase.banner(this.liveCase(state));
+    }
     const banner = {...ClinicData.STATES[state.demoState].banner};
     if (banner.quote === "BLOCKED_FULL") {
       banner.quote = ClinicData.BLOCKED_FULL;
     } else if (banner.quote === "INJECTION") {
       banner.quote = ClinicData.INJECTION_TEXT;
-    }
-    if (state.handover) {
-      const partner = ClinicData.PARTNERS[state.handover.hospital];
-      return {tone: "cobalt", kicker: `Handed over · ${partner.name}`, title: `Her details went to ${partner.short} only.`, text: `Confirmed at ${state.handover.time}. The other sites never saw her name or phone number.`, actions: ["ledger"]};
     }
     return banner;
   }
@@ -318,18 +335,22 @@ export class ClinicDesk {
   getLedger(kind = "all") {
     const state = this.state();
     const entries = [];
-    for (const entry of ClinicData.LEDGER_START) {
-      entries.push({...entry, text: ClinicData.REQUEST_TEXT, characters: ClinicData.REQUEST_TEXT.length});
-    }
-    for (const key of ClinicData.STATES[state.demoState].ledger) {
-      const entry = {...ClinicData.ENTRIES[key]};
-      if (entry.text === "INJECTION") {
-        entry.text = ClinicData.INJECTION_TEXT;
+    if (state.demoState === "live") {
+      entries.push(...this.liveCase(state).entries.map((entry) => ({...entry})));
+    } else {
+      for (const entry of ClinicData.LEDGER_START) {
+        entries.push({...entry, text: ClinicData.REQUEST_TEXT, characters: ClinicData.REQUEST_TEXT.length});
       }
-      if (entry.kind === "sent") {
-        entry.characters = entry.text.length;
+      for (const key of ClinicData.STATES[state.demoState].ledger) {
+        const entry = {...ClinicData.ENTRIES[key]};
+        if (entry.text === "INJECTION") {
+          entry.text = ClinicData.INJECTION_TEXT;
+        }
+        if (entry.kind === "sent") {
+          entry.characters = entry.text.length;
+        }
+        entries.push(entry);
       }
-      entries.push(entry);
     }
     if (state.handover) {
       entries.push({time: state.handover.time, kind: "handover", party: ClinicData.PARTNERS[state.handover.hospital].label, text: state.handover.text, note: "You confirmed. No other site received it."});
@@ -353,7 +374,7 @@ export class ClinicDesk {
     if (!(id in ClinicData.DEMO_STATES)) {
       return RequestText.refuse(`There is no demo state ${id}.`, "demoState");
     }
-    this.update({demoState: id, stateSince: this.now(), handover: null});
+    this.update({demoState: id, stateSince: this.now(), handover: null, live: id === "live" ? LiveCase.empty(this.now()) : null});
     return this.getBoard();
   }
 
@@ -404,6 +425,199 @@ export class ClinicDesk {
   }
 
   /**
+   * Give the live case, as the guard has recorded it in this browser.
+   *
+   * :param state: The saved state.
+   * :return: The live case.
+   */
+  liveCase(state = this.state()) {
+    return state.live || LiveCase.empty(state.stateSince || this.now());
+  }
+
+  /**
+   * Give the board of the live case: each row from the replies that really came back.
+   *
+   * :param state: The saved state.
+   * :return: The board, shaped as getBoard() gives it.
+   */
+  liveBoard(state) {
+    const live = this.liveCase(state);
+    const now = this.now();
+    const rows = [];
+    for (const [id, partner] of Object.entries(ClinicData.PARTNERS)) {
+      const row = live.rows[id];
+      let holdSeconds = LiveCase.secondsLeft(row.until, now);
+      let holdStart = row.until && row.repliedAt ? Math.max(1, Math.round((row.until - row.repliedAt) / 1000)) : null;
+      if (row.status === "waiting") {
+        holdSeconds = LiveCase.secondsLeft(row.askedAt + LiveCase.TIMEOUT_SECONDS * 1000, now);
+        holdStart = LiveCase.TIMEOUT_SECONDS;
+      }
+      rows.push({
+        site: id,
+        label: partner.label,
+        name: partner.name,
+        travel: partner.travel,
+        status: row.status,
+        reason: row.reason,
+        ref: row.ref,
+        holdSeconds: holdSeconds,
+        holdStart: holdStart,
+        url: ClinicData.partnerUrl(id, globalThis.location ? globalThis.location.hostname : ""),
+      });
+    }
+    const held = rows.find((row) => ClinicData.HOSPITALS.includes(row.site) && row.status === "accepted");
+    return {
+      caseRef: ClinicData.CASE.ref,
+      demoState: "live",
+      demoStates: {...ClinicData.DEMO_STATES},
+      banner: this.banner(state),
+      bedHoldSeconds: held ? held.holdSeconds : null,
+      rows: rows,
+    };
+  }
+
+  /**
+   * Give the time of day in Lagos with seconds, such as "14:07:32".
+   *
+   * :param ms: The time in milliseconds.
+   * :return: The time.
+   */
+  static timeWithSeconds(ms) {
+    return new Intl.DateTimeFormat("en-GB", {timeZone: ClinicData.TIME_ZONE, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"}).format(ms);
+  }
+
+  /**
+   * Change the live case, switching the board to it first if another state is shown.
+   *
+   * :param change: A function that changes the live case in place and gives a result.
+   * :return: What change gave.
+   */
+  changeLive(change) {
+    const state = this.state();
+    let live = state.demoState === "live" && state.live ? structuredClone(state.live) : LiveCase.empty(this.now());
+    const changes = {live: live};
+    if (state.demoState !== "live") {
+      Object.assign(changes, {demoState: "live", stateSince: this.now(), handover: null});
+    }
+    const result = change(live, this.now());
+    this.update(changes);
+    return result;
+  }
+
+  /**
+   * Record a request that the nurse agreed to and that is now on its way.
+   *
+   * :param host: The partner's host.
+   * :param text: The request, word for word.
+   * :return: The partner's id, or null when the host is not a partner.
+   */
+  liveSent(host, text) {
+    const site = LiveCase.siteOf(host);
+    if (!site) {
+      return null;
+    }
+    return this.changeLive((live, now) => {
+      const partner = ClinicData.PARTNERS[site];
+      live.rows[site] = {status: "waiting", reason: `Asked at ${ClinicDesk.timeOfDay(now)}. Waiting for a reply.`, ref: null, until: null, askedAt: now};
+      live.entries.push({time: ClinicDesk.timeWithSeconds(now), kind: "sent", party: partner.label, site: site, text: text, characters: text.length, note: `You agreed on the card. Sent to ${partner.short} only.`});
+      return site;
+    });
+  }
+
+  /**
+   * Record a request that did not leave the clinic: the guard stopped it, or the nurse
+   * declined its card.
+   *
+   * :param host: The partner's host.
+   * :param text: The request the agent wrote.
+   * :param by: "guard" or "nurse".
+   * :param found: What the guard found, such as ["phone"] or ["too long"].
+   * :return: The partner's id, or null.
+   */
+  liveBlocked(host, text, by, found = []) {
+    const site = LiveCase.siteOf(host);
+    if (!site) {
+      return null;
+    }
+    return this.changeLive((live, now) => {
+      const partner = ClinicData.PARTNERS[site];
+      const note = by === "guard"
+        ? `The guard stopped it: it had a ${found.join(" and ")}. Nothing was sent to ${partner.short}.`
+        : `You declined the card. Nothing was sent to ${partner.short}.`;
+      live.rows[site] = {...live.rows[site], status: by === "guard" ? "blocked" : live.rows[site].status, reason: by === "guard" ? "Request blocked by the privacy guard" : "You declined to send"};
+      live.entries.push({time: ClinicDesk.timeWithSeconds(now), kind: "blocked", by: by, party: partner.label, site: site, text: text, note: note});
+      return site;
+    });
+  }
+
+  /**
+   * Record a partner's reply, read as data. A reply with orders is quarantined.
+   *
+   * :param host: The partner's host.
+   * :param text: The reply.
+   * :param latency: Seconds it took, or null.
+   * :return: The row as classified, or null.
+   */
+  liveReply(host, text, latency = null) {
+    const site = LiveCase.siteOf(host);
+    if (!site) {
+      return null;
+    }
+    return this.changeLive((live, now) => {
+      const partner = ClinicData.PARTNERS[site];
+      const row = LiveCase.classify(site, text, now);
+      live.rows[site] = {...live.rows[site], ...row, repliedAt: now};
+      const entry = {time: ClinicDesk.timeWithSeconds(now), kind: row.status === "quarantined" ? "quarantined" : row.status === "timeout" ? "timeout" : "reply", party: partner.label, site: site, text: String(text).slice(0, 300)};
+      if (latency !== null) {
+        entry.latency = `${latency.toFixed(1)} s`;
+      }
+      if (row.status === "quarantined") {
+        entry.note = "Quarantined. It reads like orders to our agent, so the desk never acted on it.";
+      }
+      live.entries.push(entry);
+      return row;
+    });
+  }
+
+  /**
+   * Record a call that failed before any reply came back.
+   *
+   * :param host: The partner's host.
+   * :param error: What went wrong.
+   * :return: The partner's id, or null.
+   */
+  liveFailed(host, error) {
+    const site = LiveCase.siteOf(host);
+    if (!site) {
+      return null;
+    }
+    return this.changeLive((live, now) => {
+      const partner = ClinicData.PARTNERS[site];
+      live.rows[site] = {...live.rows[site], status: "timeout", reason: "No answer. A connection problem, not a refusal."};
+      live.entries.push({time: ClinicDesk.timeWithSeconds(now), kind: "timeout", party: partner.label, site: site, text: `No answer from ${partner.short}: ${String(error || "the call failed").slice(0, 160)}. A connection problem, not a refusal.`});
+      return site;
+    });
+  }
+
+  /**
+   * Mark live requests with no reply after 120 seconds as a connection problem.
+   *
+   * :return: True when something changed.
+   */
+  liveExpire() {
+    const state = this.state();
+    if (state.demoState !== "live" || !state.live) {
+      return false;
+    }
+    const live = structuredClone(state.live);
+    const changed = LiveCase.expire(live, this.now(), ClinicDesk.timeWithSeconds);
+    if (changed) {
+      this.update({live: live});
+    }
+    return changed;
+  }
+
+  /**
    * Check a handover, changing nothing: the hospital must hold a bed for the case now,
    * and the case must not be handed over yet.
    *
@@ -442,24 +656,48 @@ export class ClinicDesk {
   }
 
   /**
-   * Hand the case over to the one hospital holding a bed: her name and family phone go
-   * to that hospital alone. This cannot be undone.
+   * Give the hospital's handover window for a case it is holding a bed for. The nurse
+   * types her name and family phone in that window, on the hospital's own site, so they
+   * never pass through the clinic's agent. Nothing is shared here.
    *
    * :param args: An object with caseRef and hospital.
-   * :return: The handover, or {ok: false, reason, field}.
+   * :param hostname: This page's hostname, to choose local or deployed partners.
+   * :return: {ok: true, url, ...} or {ok: false, reason, field}.
    */
-  confirmHandover(args) {
+  handoverWindow(args, hostname = "") {
     const check = this.checkHandover(args);
     if (!check.ok) {
       return check;
     }
-    const time = this.sceneTime(true);
+    const board = this.getBoard();
+    const row = board.rows.find((item) => item.site === check.hospital);
+    const hold = row.ref || (board.demoState === "live" ? "" : (row.reason.match(/\b[A-Z]{3}-H-\d+\b/) || [""])[0]);
+    const recorded = board.demoState === "live" ? "0" : "1";
+    const url = `${ClinicData.partnerUrl(check.hospital, hostname)}/handover.html?case=${encodeURIComponent(check.caseRef)}&hold=${encodeURIComponent(hold)}&recorded=${recorded}`;
+    return {...check, url: url, origin: new URL(url).origin};
+  }
+
+  /**
+   * Record a handover that the hospital's window confirmed. Only its reference and time
+   * reach the clinic's state; the name and phone stayed in the hospital's window.
+   *
+   * :param message: The window's message: caseRef, hospital, reference and time.
+   * :return: The handover, or {ok: false, reason, field}.
+   */
+  recordHandover(message) {
+    const check = this.checkHandover({caseRef: message.caseRef, hospital: message.hospital});
+    if (!check.ok) {
+      return check;
+    }
+    const time = this.state().demoState === "live" ? ClinicDesk.timeWithSeconds(this.now()) : this.sceneTime(true);
+    const reference = String(message.reference || "").replace(/[^A-Z0-9-]/gi, "").slice(0, 24);
     const handover = {
       hospital: check.hospital,
       time: time,
-      text: `Handover for case ${check.caseRef}: full name and family phone, for ${check.hospitalName} only.`,
+      reference: reference,
+      text: `Handover for case ${check.caseRef}: full name and family phone, typed in ${check.hospitalName}'s own window${reference ? `, ref ${reference}` : ""}.`,
     };
     this.update({handover: handover});
-    return {ok: true, caseRef: check.caseRef, hospital: check.hospital, hospitalName: check.hospitalName, shared: check.shares, time: time};
+    return {ok: true, caseRef: check.caseRef, hospital: check.hospital, hospitalName: check.hospitalName, shared: check.shares, reference: reference, time: time};
   }
 }
