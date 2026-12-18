@@ -93,7 +93,8 @@ export class RequestText {
     if (!(need.condition in RequestText.CONDITIONS)) {
       return RequestText.refuse("Choose the condition from the list.", "condition");
     }
-    const needs = Array.isArray(need.needs) ? need.needs : [];
+    // Each need once, whatever the caller sent, since the schema cannot say so.
+    const needs = Array.isArray(need.needs) ? [...new Set(need.needs)] : [];
     if (needs.some((id) => !(id in RequestText.NEEDS))) {
       return RequestText.refuse("Choose what she needs from the list.", "needs");
     }
@@ -222,6 +223,26 @@ export class PrivacyGuard {
    */
   static digitsOf(phone) {
     return String(phone).replace(/\D/g, "");
+  }
+
+  /**
+   * Mask every phone number, email, cover number and kept name in a text, so the ledger
+   * can show what the guard stopped without keeping the details.
+   *
+   * :param text: The text.
+   * :param kept: The details kept at the clinic.
+   * :return: The masked text.
+   */
+  static mask(text, kept = {}) {
+    let out = String(text);
+    if (kept.name) {
+      for (const part of String(kept.name).split(/\s+/).filter((word) => word.length > 2)) {
+        out = out.replace(new RegExp(part, "gi"), "[name]");
+      }
+    }
+    out = out.replace(/[^\s@]+@[^\s@]+\.[a-z]{2,}/gi, "[email]");
+    out = out.replace(/\b[A-Z]{2,4}-\d{2}-\d{5,}\b/g, (cover) => PrivacyGuard.maskCover(cover));
+    return out.replace(/\+?\d[\d\s.-]{7,}\d/g, (phone) => PrivacyGuard.maskPhone(phone));
   }
 
   /**

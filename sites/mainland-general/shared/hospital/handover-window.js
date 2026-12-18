@@ -168,12 +168,14 @@ export class Handover {
     if (!globalThis.opener) {
       return;
     }
-    for (const origin of Handover.CLINIC_ORIGINS) {
-      try {
-        globalThis.opener.postMessage({type: "rr-handover", ...message}, origin);
-      } catch {
-        // The opener is on another origin: the browser drops the message.
-      }
+    // The deployed hospital answers the deployed clinic, and this computer's hospital the
+    // clinic on this computer, so the message goes to one exact origin.
+    const deployed = String(globalThis.location?.hostname || "").endsWith(".pages.dev");
+    const origin = Handover.CLINIC_ORIGINS.find((item) => item.startsWith("https:") === deployed);
+    try {
+      globalThis.opener.postMessage({type: "rr-handover", ...message}, origin);
+    } catch {
+      // The opener is on another origin: the browser drops the message.
     }
   }
 }

@@ -65,6 +65,8 @@ export class ClinicPage {
       form: null,
     };
     this.toastTimer = null;
+    // What site.js reports once the assistant boots: demo mode, or the visitor's key.
+    this.assistant = {mock: true, key: false};
   }
 
   /**
@@ -273,6 +275,61 @@ export class ClinicPage {
   }
 
   /**
+   * Note how the assistant booted, for the top bar.
+   *
+   * :param info: An object with mock and key.
+   */
+  setAssistant(info) {
+    this.assistant = {...this.assistant, ...info};
+    this.render();
+  }
+
+  /**
+   * Open the Ask screen, where the chat and its consent cards live.
+   */
+  showAssistant() {
+    if (!document.querySelector("#assistant-slot")) {
+      location.hash = "#/case/RR-0412/ask";
+      this.onRoute();
+    }
+  }
+
+  /**
+   * Open the Ask screen with the assistant's AI model settings showing.
+   */
+  openModelSettings() {
+    this.showAssistant();
+    const settings = document.querySelector("#agent-app .ns-settings");
+    if (settings) {
+      settings.open = true;
+      settings.scrollIntoView({block: "center"});
+      const summary = settings.querySelector("summary");
+      if (summary) {
+        summary.focus();
+      }
+    }
+  }
+
+  /**
+   * Put the one assistant section in the Ask screen's slot, or back in its hidden home.
+   * The same element moves, so the chat, its cards and its settings survive each redraw.
+   *
+   * :param focused: The element inside the chat that had focus before the redraw, or null.
+   */
+  placeAssistant(focused) {
+    const assistant = document.querySelector("#assistant");
+    const home = document.querySelector("#assistant-home");
+    if (!assistant || !home) {
+      return;
+    }
+    const slot = this.root.querySelector("#assistant-slot");
+    (slot || home).append(assistant);
+    if (slot && focused && assistant.contains(focused)) {
+      focused.focus({preventScroll: true});
+    }
+  }
+
+  /**
    * Choose a demo state and show its board.
    *
    * :param id: A state id.
@@ -294,6 +351,13 @@ export class ClinicPage {
       return;
     }
     const scrollY = window.scrollY;
+    // Take the chat out before the redraw, so it is moved, never thrown away.
+    const assistant = document.querySelector("#assistant");
+    const focused = assistant && assistant.contains(document.activeElement) ? document.activeElement : null;
+    const home = document.querySelector("#assistant-home");
+    if (assistant && home) {
+      home.append(assistant);
+    }
     const sameRoute = this.root.dataset.route === this.route;
     const state = this.desk.state();
     const screen = this.screen(state);
@@ -314,6 +378,7 @@ export class ClinicPage {
       parts.push(screen.modal);
     }
     this.root.replaceChildren(...parts);
+    this.placeAssistant(focused);
     this.root.dataset.route = this.route;
     if (sameRoute) {
       window.scrollTo(0, scrollY);
@@ -392,7 +457,7 @@ export class ClinicPage {
       h("a.speed", {href: "#/network/directory", title: "Partner sites answering now"},
         h("span.bars", {"aria-hidden": "true"}, h("i"), h("i"), h("i"), h("i"), h("i.slow")),
         h("span", {}, `${fast} fast · ${slow} slow`)),
-      h("a.demo-key", {href: "#/privacy/key"}, icon("key", 14), h("span", {}, "Demo mode · add key")),
+      h("a.demo-key", {href: "#/privacy/key"}, icon("key", 14), h("span", {}, this.assistant.key ? "Your key · connected" : "Demo mode · add key")),
       h("a.icon-button.bell", {href: "#/case/RR-0412/ledger", "aria-label": "Latest replies, in the ledger"}, icon("bell", 18), h("span.dot", {"aria-hidden": "true"})),
       h("button.icon-button", {type: "button", "aria-label": "Start the demo walkthrough", onclick: () => this.startTour()}, icon("help", 18)),
       h("div.nurse", {},

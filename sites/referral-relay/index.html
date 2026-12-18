@@ -10,7 +10,10 @@
   <link rel="stylesheet" href="./shared/demo-notice.css">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/site.css">
+  <link rel="stylesheet" href="./css/assistant.css">
+  <link rel="stylesheet" href="./shared/runtime-palette.css">
   <script type="module" src="./js/clinic-page.js"></script>
+  <script type="module" src="./site.js"></script>
 </head>
 <body>
   <p class="demo-notice" role="note"><strong>Demo</strong> with invented hospitals and data. Not for real emergencies.</p>
@@ -23,6 +26,23 @@
         <p>This clinic desk needs JavaScript. It is a demo with invented hospitals and data.</p>
       </main>
     </noscript>
+  </div>
+  <!-- The page moves this section into the Ask screen, and back here when another screen shows. -->
+  <div id="assistant-home" hidden>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading" class="visually-hidden">Ask Referral Relay</h2>
+      <p>The desk's assistant reads this case, asks the partner sites for you, and opens the hospital's handover window once a bed is held.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens. Each request to a partner site gets its own card, and the privacy guard stops any request with her name, phone, address or cover number.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
   </div>
 </body>
 </html>

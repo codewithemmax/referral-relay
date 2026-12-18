@@ -139,13 +139,19 @@ export class ClinicDesk {
   }
 
   /**
-   * Give the scene's clock: SCENE_START plus the seconds since the state started.
+   * Give the scene's clock: SCENE_START plus the seconds since the state started, or
+   * Lagos time in the live case.
    *
    * :param withSeconds: True for "14:07:32", false for "14:07".
    * :param later: Seconds to add, for a time still to come.
    * :return: The time.
    */
   sceneTime(withSeconds = false, later = 0) {
+    if (this.state().demoState === "live") {
+      // The live case runs on Lagos time, as the partner sites' holds do.
+      const at = this.now() + later * 1000;
+      return withSeconds ? ClinicDesk.timeWithSeconds(at) : ClinicDesk.timeOfDay(at);
+    }
     const [h, m, s] = ClinicData.SCENE_START.split(":").map(Number);
     const total = (h * 3600 + m * 60 + s + this.sceneSeconds() + later) % 86400;
     const pad = (n) => String(n).padStart(2, "0");
@@ -544,8 +550,12 @@ export class ClinicDesk {
       const note = by === "guard"
         ? `The guard stopped it: it had a ${found.join(" and ")}. Nothing was sent to ${partner.short}.`
         : `You declined the card. Nothing was sent to ${partner.short}.`;
-      live.rows[site] = {...live.rows[site], status: by === "guard" ? "blocked" : live.rows[site].status, reason: by === "guard" ? "Request blocked by the privacy guard" : "You declined to send"};
-      live.entries.push({time: ClinicDesk.timeWithSeconds(now), kind: "blocked", by: by, party: partner.label, site: site, text: text, note: note});
+      // A site that already answered keeps its answer: the stopped request never reached it.
+      const row = live.rows[site];
+      if (row.status === "not_asked") {
+        live.rows[site] = {...row, status: by === "guard" ? "blocked" : row.status, reason: by === "guard" ? "Request blocked by the privacy guard" : "You declined to send"};
+      }
+      live.entries.push({time: ClinicDesk.timeWithSeconds(now), kind: "blocked", by: by, party: partner.label, site: site, text: by === "guard" ? PrivacyGuard.mask(text, ClinicData.CASE.kept) : text, note: note});
       return site;
     });
   }

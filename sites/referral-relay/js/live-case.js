@@ -65,15 +65,24 @@ export class LiveCase {
   }
 
   /**
-   * Give a reply's first sentence, for the board.
+   * Give a reply's first sentences, for the board: at least 40 characters when the reply
+   * has them.
    *
    * :param text: The reply.
    * :return: At most 120 characters.
    */
   static firstSentence(text) {
     const plain = String(text || "").replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim();
-    const sentence = (plain.match(/^.{1,160}?[.!?](\s|$)/) || [plain])[0].trim();
-    return sentence.length > 120 ? `${sentence.slice(0, 117)}...` : sentence;
+    const sentences = plain.match(/[^.!?]+[.!?]+(\s|$)/g) || [plain];
+    // A one-word sentence such as "Accepted." says too little, so keep the next one too.
+    let summary = "";
+    for (const sentence of sentences) {
+      summary = `${summary} ${sentence.trim()}`.trim();
+      if (summary.length >= 40) {
+        break;
+      }
+    }
+    return summary.length > 120 ? `${summary.slice(0, 117)}...` : summary;
   }
 
   /**

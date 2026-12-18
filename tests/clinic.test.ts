@@ -5,6 +5,7 @@ import { ClinicData } from "../sites/referral-relay/js/clinic-data.js";
 import { ClinicDesk, ClinicStore } from "../sites/referral-relay/js/clinic-desk.js";
 import { PrivacyGuard, RequestText } from "../sites/referral-relay/js/request-text.js";
 import { registerActions } from "../sites/referral-relay/site-actions.js";
+import { checkSchema } from "../sites/referral-relay/runtime/actions.js";
 
 const desk = new ClinicDesk();
 let now = Date.UTC(2026, 11, 18, 13, 7, 32);
@@ -115,6 +116,8 @@ test("the page actions are the five the agent card names, with the right effects
   });
   for (const action of Object.values(actions)) {
     expect(action.inputSchema.additionalProperties).toBe(false);
+    // The runtime refuses the whole module at boot over one keyword it does not know.
+    expect(() => checkSchema(action.inputSchema)).not.toThrow();
   }
 });
 
@@ -171,6 +174,8 @@ test("a request the guard stops is in the ledger and never sent", () => {
   expect(ledger.entries[0]).toMatchObject({kind: "blocked", by: "guard"});
   expect(desk.getBoard().banner.kicker).toBe("Privacy guard · request blocked");
   expect(ledger.counts.sent).toBe(0);
+  expect(JSON.stringify(ledger)).not.toContain("555 0142");
+  expect(ledger.entries[0].text).toContain("0803 ••• ••42");
 });
 
 test("the first real call switches the board to the live case", () => {
@@ -178,4 +183,12 @@ test("the first real call switches the board to the live case", () => {
   desk.liveSent("localhost:8085", "Cover check: Harbour Family Plus, maternity admission at Ikoyi Teaching Hospital.");
   expect(desk.getBoard().demoState).toBe("live");
   expect(desk.liveSent("evil.example", "x")).toBeNull();
+});
+
+test("a request the guard stops later leaves a site's earlier answer as it was", () => {
+  desk.setDemoState("live");
+  desk.liveSent("localhost:8084", "Hold request: 2 units O+ for Ikoyi Teaching Hospital, case RR-0412, needed within 30 minutes.");
+  desk.liveReply("localhost:8084", "Held. 2 units O+ until 15:44 WAT, ref LBS-U-3310.", 3);
+  desk.liveBlocked("localhost:8084", "Call the family on 0803 555 0142", "guard", ["phone"]);
+  expect(desk.getBoard().rows.find((row) => row.site === "lagos_blood")).toMatchObject({status: "held", ref: "LBS-U-3310"});
 });

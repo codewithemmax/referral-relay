@@ -292,8 +292,8 @@ export class CaseScreens {
   }
 
   /**
-   * Ask the desk. The chat itself arrives with the clinic's agent; this shows its place
-   * and what it will answer from.
+   * Ask the desk. The page moves the one assistant section into #assistant-slot, so the
+   * chat keeps its messages and cards across screens.
    *
    * :param page: The page object.
    * :param state: The saved state.
@@ -305,13 +305,8 @@ export class CaseScreens {
     const samples = ["Which hospital is holding a bed, and for how long?", "Why did Mainland General decline?", "Draft the request for a woman, 25 to 34, with severe pre-eclampsia.", "Hand case RR-0412 over to Ikoyi Teaching Hospital."];
     return h("div.ask-page", {},
       h("section.card.chat-card", {"aria-labelledby": "ask-title"},
-        h("div.card-head", {}, h("h2", {id: "ask-title"}, "Ask the desk"), h("span.chip.muted", {}, "Not connected yet")),
-        h("div.chat-log", {},
-          h("p.bubble.bot", {}, "I answer from this case's board and ledger, and I can ask the partner sites for you. Each request to a partner gets its own consent card first.")),
-        h("form.chat-form", {onsubmit: (event) => event.preventDefault()},
-          h("label.visually-hidden", {for: "ask-input"}, "Message the desk"),
-          h("input", {id: "ask-input", disabled: true, placeholder: "The desk's assistant is not connected in this build"}),
-          h("button.button.primary", {type: "submit", disabled: true}, icon("send", 15), "Send"))),
+        h("div.card-head", {}, h("h2", {id: "ask-title"}, "Ask the desk"), h("span.chip" + (page.assistant.key ? ".cobalt" : ".danfo"), {}, page.assistant.key ? "Your key" : "Demo mode")),
+        h("div", {id: "assistant-slot"})),
       h("aside.card", {"aria-labelledby": "samples-title"},
         h("h2", {id: "samples-title"}, "Things to ask"),
         h("ul.samples", {}, samples.map((text) => h("li", {}, text))),

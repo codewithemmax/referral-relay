@@ -99,7 +99,7 @@ export class ClinicActions {
           sex: {type: "string", enum: Object.keys(RequestText.SEXES)},
           condition: {type: "string", enum: Object.keys(RequestText.CONDITIONS)},
           gestationWeeks: {type: "integer", minimum: 4, maximum: 44, description: "Weeks of pregnancy, only when she is pregnant."},
-          needs: {type: "array", minItems: 1, maxItems: 4, uniqueItems: true, items: {type: "string", enum: Object.keys(RequestText.NEEDS)}, description: "What she needs. At least one bed, cot or theatre slot."},
+          needs: {type: "array", minItems: 1, maxItems: 4, items: {type: "string", enum: Object.keys(RequestText.NEEDS)}, description: "What she needs. At least one bed, cot or theatre slot."},
           bloodGroup: {type: "string", enum: RequestText.BLOOD_GROUPS, description: "Needed when needs has blood."},
           bloodUnits: {type: "integer", minimum: 1, maximum: 6},
           urgency: {type: "string", enum: Object.keys(RequestText.URGENCY)},
