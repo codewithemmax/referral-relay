@@ -1,0 +1,18 @@
+/*
+ * The runtime draws its own panels with a few colours of its own: green for a finished
+ * step, teal, cyan, pink and purple for the trace rows. The brief allows no green, teal
+ * or purple on any page, so these rules repaint them in the network's shared palette:
+ * ink, line, the site's primary (--ns-primary) and danfo yellow for waiting. The runtime
+ * itself stays unchanged. Copied to every site by scripts/sync-shared.ts.
+ */
+#agent-app .ns-anode.done .ns-adot { background: var(--ns-primary) !important; }
+#agent-app .ns-consent-done { color: var(--ns-fg) !important; }
+#agent-app .ns-linker { background: #FBF8F1 !important; border-color: #D8CEB6 !important; }
+#agent-app .ns-llmbadge.real { background: #FBF8F1 !important; color: #1A1612 !important; border-color: #1A1612 !important; }
+#agent-app .ns-llmbadge.pending { background: #FDF1C7 !important; color: #5E4500 !important; border-color: #EBCB6A !important; }
+#agent-app .ns-row.k-run { border-left-color: #1A1612 !important; }
+#agent-app .ns-row.k-model_call { border-left-color: #8C806A !important; }
+#agent-app .ns-row.k-tool_call { border-left-color: var(--ns-primary) !important; }
+#agent-app .ns-row.k-remote_fetch { border-left-color: #C99700 !important; }
+#agent-app .ns-row.k-remote_call { border-left-color: #C99700 !important; background: #FDF1C7 !important; }
+#agent-app .ns-row.k-mcp_call { border-left-color: #5C5446 !important; background: #F7F2E6 !important; }
