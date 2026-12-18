@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "mainland_general",
+      "front_man": "mainland_desk",
+      "aliases": [
+        "mainland_general",
+        "mainland_desk"
+      ],
+      "url": "mainland_general"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
