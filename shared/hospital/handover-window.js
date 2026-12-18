@@ -230,6 +230,8 @@ export class HandoverPage {
 }
 
 // Only the handover page starts the window. The page object imports ArrivalStore too.
-if (typeof location !== "undefined" && /\/handover\.html$/.test(location.pathname)) {
+// Cloudflare Pages serves handover.html at /handover, so both paths count.
+export const HANDOVER_PATH = /\/handover(\.html)?$/;
+if (typeof location !== "undefined" && HANDOVER_PATH.test(location.pathname)) {
   HandoverPage.start();
 }

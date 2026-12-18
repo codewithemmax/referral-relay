@@ -2,7 +2,8 @@
 // hospital's own site, and the clinic gets back only that it was received.
 import { beforeEach, expect, test } from "bun:test";
 import { BedDesk } from "../sites/ikoyi-teaching/shared/hospital/bed-desk.js";
-import { ArrivalStore, Handover } from "../sites/ikoyi-teaching/shared/hospital/handover-window.js";
+import { ArrivalStore, HANDOVER_PATH, Handover } from "../sites/ikoyi-teaching/shared/hospital/handover-window.js";
+import { readFileSync } from "node:fs";
 import { HospitalData } from "../sites/ikoyi-teaching/js/hospital-data.js";
 
 const desk = new BedDesk(HospitalData);
@@ -49,4 +50,19 @@ test("the details are checked", () => {
 
 test("only the clinic's exact origins are told", () => {
   expect(Handover.CLINIC_ORIGINS).toEqual(["http://127.0.0.1:8080", "https://referral-relay.pages.dev"]);
+});
+
+test("the handover window starts at /handover too, as Cloudflare Pages serves it", () => {
+  expect(HANDOVER_PATH.test("/handover.html")).toBe(true);
+  expect(HANDOVER_PATH.test("/handover")).toBe(true);
+  expect(HANDOVER_PATH.test("/index.html")).toBe(false);
+});
+
+test("a handover form can never put her details in a URL, even without its script", () => {
+  for (const id of ["ikoyi-teaching", "mainland-general", "lekki-specialist"]) {
+    const html = readFileSync(`sites/${id}/handover.html`, "utf8");
+    const form = html.match(/<form id="handover-form"[^>]*>/)?.[0] || "";
+    expect(form).toContain('method="dialog"');
+    expect(form).not.toContain("action=");
+  }
 });
