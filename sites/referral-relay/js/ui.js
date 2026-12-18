@@ -21,6 +21,7 @@ export class UI {
     chevron: "M9 6l6 6-6 6",
     chevron_down: "M6 9l6 6 6-6",
     clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+    code: "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14",
     copy: "M8 8h11v12H8zM5 16V4h11",
     doc: "M6 3h8l4 4v14H6zM14 3v4h4",
     download: "M12 4v11M7 10l5 5 5-5M5 20h14",

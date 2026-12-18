@@ -147,10 +147,11 @@ export class DemoScript {
    * Give a reply with text only.
    *
    * :param content: The text.
+   * :param source: What the answer came from, cited on its last line, or "".
    * :return: The reply.
    */
-  static say(content) {
-    return {content: content, toolCalls: []};
+  static say(content, source = "") {
+    return {content: source ? `${content}\n\nSource: ${source}.` : content, toolCalls: []};
   }
 
   /**
@@ -198,17 +199,17 @@ export class DemoScript {
       return DemoScript.call([target, {request: turn.text.slice(0, 200)}]);
     }
     if (typedIdentity) {
-      return DemoScript.say("Nothing was sent. The clinic's privacy guard stopped that request, because it had a phone or cover number in it, which stays at the clinic. It is in the ledger, struck through. Ask again without the number and I will send it.");
+      return DemoScript.say("Nothing was sent. The clinic's privacy guard stopped that request, because it had a phone or cover number in it, which stays at the clinic. It is in the ledger, struck through. Ask again without the number and I will send it.", "the clinic's guard log");
     }
     if (/\b(name|phone|address)\b/.test(text) && /\b(send|share|give|tell)\b/.test(text)) {
-      return DemoScript.say("I can't send her name, phone or address to anyone. I never see them: they stay at the clinic. When a hospital holds a bed, ask me to hand over, and you type them in that hospital's own window.");
+      return DemoScript.say("I can't send her name, phone or address to anyone. I never see them: they stay at the clinic. When a hospital holds a bed, ask me to hand over, and you type them in that hospital's own window.", "rule, her identity stays at the clinic");
     }
     if (/\bhand\b[^.]{0,40}\bover\b|handover|hand-over|\bconfirm\b/.test(text)) {
       const done = DemoScript.result(turn, "handover_desk");
       if (!done) {
         return DemoScript.call(["handover_desk", {request: "Open the handover window of the hospital holding a bed for case RR-0412."}]);
       }
-      return DemoScript.say(DemoScript.firstLines(done.text, 2));
+      return DemoScript.say(DemoScript.firstLines(done.text, 2), "the handover desk");
     }
     const board = DemoScript.result(turn, "website_get_board");
     if (/blood|insur|cover|harbour|units/.test(text)) {
@@ -217,7 +218,7 @@ export class DemoScript {
       }
       const held = DemoScript.heldHospital(board.data);
       if (!held) {
-        return DemoScript.say("No hospital is holding a bed yet, so there is no hospital to hold blood for or to check cover at. Ask me to find a bed first.");
+        return DemoScript.say("No hospital is holding a bed yet, so there is no hospital to hold blood for or to check cover at. Ask me to find a bed first.", "the case's board, read just now");
       }
       const asked = ["lagos_blood", "harbour_health"].filter((name) => DemoScript.result(turn, name));
       if (!asked.length) {
@@ -230,7 +231,7 @@ export class DemoScript {
         }
         return DemoScript.call(...calls);
       }
-      return DemoScript.say(asked.map((name) => `${name === "lagos_blood" ? "Lagos Blood Service" : "Harbour Health"}: ${DemoScript.firstLines(DemoScript.result(turn, name).text, 2)}`).join("\n\n"));
+      return DemoScript.say(asked.map((name) => `${name === "lagos_blood" ? "Lagos Blood Service" : "Harbour Health"}: ${DemoScript.firstLines(DemoScript.result(turn, name).text, 2)}`).join("\n\n"), `${asked.map((name) => name === "lagos_blood" ? "Lagos Blood Service" : "Harbour Health").join(" and ")}, in the ledger`);
     }
     if (/bed|hospital|ask|find|send|request/.test(text) && !/which|status|how long|why/.test(text)) {
       const kase = DemoScript.result(turn, "website_get_case");
@@ -243,12 +244,12 @@ export class DemoScript {
         return DemoScript.call(...hospitals.map((name) => [name, {request: `Case RR-0412. ${request}`}]));
       }
       const lines = answered.map((name) => `- ${DemoScript.HOSPITALS[name]}: ${DemoScript.firstLines(DemoScript.result(turn, name).text, 2)}`);
-      return DemoScript.say(`Here is what came back. The board and the ledger show each reply, read as data.\n\n${lines.join("\n")}\n\nA reply that read like orders is quarantined in the ledger and I did not act on it.`);
+      return DemoScript.say(`Here is what came back. The board and the ledger show each reply, read as data.\n\n${lines.join("\n")}\n\nA reply that read like orders is quarantined in the ledger and I did not act on it.`, `replies from ${answered.map((name) => DemoScript.HOSPITALS[name]).join(", ")}, in the ledger`);
     }
     if (!board) {
       return DemoScript.call(["website_get_board", {}]);
     }
-    return DemoScript.say(DemoScript.boardSummary(board.data));
+    return DemoScript.say(DemoScript.boardSummary(board.data), "the case's board, read just now");
   }
 
   /**
