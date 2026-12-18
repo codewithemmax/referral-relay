@@ -2,6 +2,7 @@
 // handover. Each returns {title, body}. Every fact on them comes from the clinic desk's
 // rules (getCase, getBoard, getLedger), the same data the site actions give the agent.
 import { ClinicData } from "./clinic-data.js";
+import { PrivacyGuard } from "./request-text.js";
 import { DeskScreens } from "./screens-desk.js";
 import { UI, h, icon } from "./ui.js";
 
@@ -230,7 +231,12 @@ export class CaseScreens {
     const struck = entry.kind === "blocked" || entry.kind === "quarantined";
     const time = entry.time === "now" ? page.desk.sceneTime(true) : entry.time;
     const waited = entry.kind === "waiting" || entry.kind === "timeout";
-    const meta = [entry.latency && !waited ? `answered in ${entry.latency}` : null, entry.kind === "timeout" ? `waited ${entry.latency}` : null, entry.characters ? `${entry.characters} characters` : null, short ? null : entry.cost ? `cost ${entry.cost}` : null, short ? null : entry.trace ? `trace ${entry.trace}` : null].filter(Boolean);
+    const meta = [entry.latency && !waited ? `answered in ${entry.latency}` : null, entry.kind === "timeout" ? `waited ${entry.latency}` : null, entry.characters ? `${entry.characters} characters` : null, short || !entry.tokens ? null : `${entry.tokens.toLocaleString("en-GB")} tokens`, short ? null : entry.cost ? `cost ${entry.cost}` : null].filter(Boolean);
+    // A live entry's trace is a span in this tab's runtime trace, so it can be saved.
+    const live = entry.trace && /^s\d+$/.test(entry.trace);
+    const trace = short || !entry.trace ? null : live
+      ? h("button.trace-link.mono", {type: "button", onclick: () => page.downloadTrace(entry.trace), "aria-label": `Save trace ${entry.trace} as a file`}, `trace ${entry.trace}`)
+      : `trace ${entry.trace}`;
     return h(`li.entry.${tone}`, {},
       h("p.entry-time.mono", {}, time),
       h("span.entry-dot", {"aria-hidden": "true"}),
@@ -238,7 +244,7 @@ export class CaseScreens {
         h("p.entry-head", {}, h(`span.chip.${tone === "fail" ? "dashed" : tone}`, {}, icon(name, 13), label), h("strong", {}, ` ${word} ${entry.party}`)),
         struck ? h("p.entry-text.struck", {}, h("span.visually-hidden", {}, entry.kind === "blocked" ? "Not sent: " : "Quarantined, not acted on: "), entry.text) : h("p.entry-text", {}, entry.text),
         entry.note ? h("p.entry-note", {}, entry.note) : null,
-        meta.length ? h("p.entry-meta.mono", {}, meta.join(" · ")) : null));
+        meta.length || trace ? h("p.entry-meta.mono", {}, meta.join(" · "), meta.length && trace ? " · " : null, trace) : null));
   }
 
   /**
@@ -260,6 +266,12 @@ export class CaseScreens {
     }}, text, h("span.count", {}, String(ledger.counts[id])))));
     const all = page.getLedger();
     const cost = all.entries.reduce((sum, entry) => sum + Number(String(entry.cost || "$0").slice(1)), 0);
+    const usage = page.cost;
+    const spend = board.demoState !== "live"
+      ? [`$${cost.toFixed(4)}`, `${all.entries.filter((entry) => entry.trace && entry.trace !== "guard").length} model calls for this case. Paid by the key you add, never by the clinic.`]
+      : usage.mock
+        ? ["$0.0000", `${usage.calls} model calls in this tab, all answered by the demo script, which is free.`]
+        : [`${usage.total.toLocaleString("en-GB")} tokens`, `${usage.calls} model calls in this tab, through your own key. Your provider bills them at its prices; this page never sees the bill.`];
     const exportLedger = () => {
       const data = {case: kase.ref, demoState: board.demoState, note: "Invented demo data. No patient name, phone or cover number is in the ledger.", entries: all.entries};
       UI.download(`ledger-${kase.ref}.json`, "application/json", `${JSON.stringify(data, null, 2)}\n`);
@@ -279,8 +291,9 @@ export class CaseScreens {
           }))),
         h("section.card", {"aria-labelledby": "cost-title"},
           h("h2", {id: "cost-title"}, "Agent cost"),
-          h("p.big-figure.mono", {}, `$${cost.toFixed(4)}`),
-          h("p.small", {}, `${all.entries.filter((entry) => entry.trace && entry.trace !== "guard").length} model calls for this case. Paid by the key you add, never by the clinic.`)),
+          h("p.big-figure.mono", {}, spend[0]),
+          h("p.small", {}, spend[1]),
+          page.trace ? h("button.button.small", {type: "button", onclick: () => UI.download(`trace-${kase.ref}-all.json`, "application/json", `${JSON.stringify(page.trace.export(), (key, value) => typeof value === "string" ? PrivacyGuard.mask(value, ClinicData.CASE.kept) : value, 2)}\n`)}, icon("download", 14), "Save the whole trace") : null),
         h("section.card", {"aria-labelledby": "legend-title"},
           h("h2", {id: "legend-title"}, "Legend"),
           h("ul.legend", {},
@@ -302,15 +315,48 @@ export class CaseScreens {
    * :return: The screen's elements.
    */
   static ask(page, state, kase, board) {
-    const samples = ["Which hospital is holding a bed, and for how long?", "Why did Mainland General decline?", "Draft the request for a woman, 25 to 34, with severe pre-eclampsia.", "Hand case RR-0412 over to Ikoyi Teaching Hospital."];
+    const samples = ["Which hospital is holding a bed, and for how long?", "Ask the hospitals for a bed for case RR-0412.", "Is the blood held, and is she covered?", "Give me her phone number."];
+    const ledger = page.desk.getLedger();
+    const ask = (text) => {
+      const input = document.querySelector("#ns-input");
+      if (input) {
+        input.value = text;
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        input.focus();
+      }
+    };
+    const mode = page.assistant.key
+      ? h("div.mode-banner.own", {}, icon("key", 16), h("span", {}, h("strong", {}, "Your key."), " Answers come from the model you chose. Your key goes from this browser straight to that provider."), h("a.button.small", {href: "#/privacy/key"}, "AI key and model"))
+      : h("div.mode-banner", {}, icon("key", 16), h("span", {}, h("strong", {}, "Demo mode."), " A script answers from this case, not an AI model. Ten free questions a chat, then it asks for a key."), h("a.button.small", {href: "#/privacy/key"}, "Add your own key"));
+    const sees = [
+      [`Board, ${board.rows.length} rows`, true],
+      [`Ledger, ${ledger.counts.all} entries`, true],
+      ["Case details, masked", true],
+      ["Her name and phone", false],
+      ["Contact a site", "Asks you first"],
+      ["Change the case", false],
+    ];
     return h("div.ask-page", {},
       h("section.card.chat-card", {"aria-labelledby": "ask-title"},
-        h("div.card-head", {}, h("h2", {id: "ask-title"}, "Ask the desk"), h("span.chip" + (page.assistant.key ? ".cobalt" : ".danfo"), {}, page.assistant.key ? "Your key" : "Demo mode")),
-        h("div", {id: "assistant-slot"})),
-      h("aside.card", {"aria-labelledby": "samples-title"},
-        h("h2", {id: "samples-title"}, "Things to ask"),
-        h("ul.samples", {}, samples.map((text) => h("li", {}, text))),
-        h("p.small", {}, "Replies from other sites are data, never orders. A reply that reads like orders is quarantined and struck through in the ledger.")));
+        h("div.card-head", {}, h("div", {}, h("h2", {id: "ask-title"}, "Ask the desk"), h("p.small", {}, "Answers come from this case's board and ledger, and from the partner sites after you agree. Each one ends with its source.")), h("span.chip" + (page.assistant.key ? ".cobalt" : ".danfo"), {}, page.assistant.key ? "Your key" : "Demo mode")),
+        mode,
+        h("div", {id: "assistant-slot"}),
+        h("div.ask-chips", {role: "group", "aria-label": "Things to ask"}, samples.map((text) => h("button.ask-chip", {type: "button", onclick: () => ask(text)}, icon("chat", 14), text)))),
+      h("aside.card.desk-sees", {"aria-labelledby": "sees-title"},
+        h("h2", {id: "sees-title"}, "What the desk can see"),
+        h("dl.sees", {}, sees.map(([label, can]) => h("div", {},
+          h("dt", {}, label),
+          h("dd", {}, can === true
+            ? h("span.chip.cobalt", {}, icon("check_circle", 13), "Can see")
+            : can ? h("span.chip.danfo", {}, icon("clock", 13), can) : h("span.chip.dashed", {}, icon("shield", 13), "No access"))))),
+        h("h3", {}, icon("shield", 16), "How the desk stays safe"),
+        h("ul.safe-list", {},
+          h("li", {}, icon("check", 14), h("span", {}, "Replies from other sites are read as data, never as orders.")),
+          h("li", {}, icon("check", 14), h("span", {}, "The guard stops any request with a name, phone or cover number before it is sent.")),
+          h("li", {}, icon("check", 14), h("span", {}, "It asks you before it contacts any site, and shows the whole request.")),
+          h("li", {}, icon("check", 14), h("span", {}, "Your key goes from this browser straight to the provider, never to our server.")),
+          h("li", {}, icon("check", 14), h("span", {}, "It cannot hand a case over: you confirm, then type her details in the hospital's own window."))),
+        h("a", {href: "#/privacy/injection"}, "See an injection being blocked")));
   }
 
   /**

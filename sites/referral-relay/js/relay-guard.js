@@ -50,26 +50,29 @@ export class RelayGuard {
 
   /**
    * Follow the runtime's trace: each call to a partner that starts, ends or fails goes
-   * into the live case. The trace only reports; nothing here changes what the agent reads.
+   * into the live case, with its trace span and the tokens its model calls used. The
+   * trace only reports; nothing here changes what the agent reads.
    *
    * :param trace: The runtime's TraceBus.
    * :param desk: The clinic desk.
    * :param changed: Called after the live case changes.
+   * :param cost: A TraceCost that adds up the model calls.
    */
-  static watch(trace, desk, changed) {
+  static watch(trace, desk, changed, cost) {
     trace.addEventListener("event", (event) => {
       const detail = event.detail || {};
+      cost.observe(detail);
       if (detail.kind !== "remote_call") {
         return;
       }
       let site = null;
       if (detail.phase === "start") {
-        site = desk.liveSent(detail.peerOrigin, String(detail.requestPayload?.user_message?.text || ""));
+        site = desk.liveSent(detail.peerOrigin, String(detail.requestPayload?.user_message?.text || ""), detail.id);
       } else if (detail.phase === "end" && detail.status === "error") {
         site = desk.liveFailed(detail.peerOrigin, detail.error);
       } else if (detail.phase === "end") {
         const seconds = Number.isFinite(detail.durationMs) ? detail.durationMs / 1000 : null;
-        site = desk.liveReply(detail.peerOrigin, detail.responsePreview || "", seconds);
+        site = desk.liveReply(detail.peerOrigin, detail.responsePreview || "", seconds, {trace: detail.id, tokens: cost.tokensUnder(detail.id), mock: cost.mock});
       }
       if (site) {
         changed();

@@ -515,9 +515,10 @@ export class ClinicDesk {
    *
    * :param host: The partner's host.
    * :param text: The request, word for word.
+   * :param trace: The call's trace span id, or null.
    * :return: The partner's id, or null when the host is not a partner.
    */
-  liveSent(host, text) {
+  liveSent(host, text, trace = null) {
     const site = LiveCase.siteOf(host);
     if (!site) {
       return null;
@@ -525,7 +526,7 @@ export class ClinicDesk {
     return this.changeLive((live, now) => {
       const partner = ClinicData.PARTNERS[site];
       live.rows[site] = {status: "waiting", reason: `Asked at ${ClinicDesk.timeOfDay(now)}. Waiting for a reply.`, ref: null, until: null, askedAt: now};
-      live.entries.push({time: ClinicDesk.timeWithSeconds(now), kind: "sent", party: partner.label, site: site, text: text, characters: text.length, note: `You agreed on the card. Sent to ${partner.short} only.`});
+      live.entries.push({time: ClinicDesk.timeWithSeconds(now), kind: "sent", party: partner.label, site: site, text: text, characters: text.length, note: `You agreed on the card. Sent to ${partner.short} only.`, ...(trace ? {trace: trace} : {})});
       return site;
     });
   }
@@ -566,9 +567,10 @@ export class ClinicDesk {
    * :param host: The partner's host.
    * :param text: The reply.
    * :param latency: Seconds it took, or null.
+   * :param usage: {trace, tokens, mock} from the runtime's trace, or null.
    * :return: The row as classified, or null.
    */
-  liveReply(host, text, latency = null) {
+  liveReply(host, text, latency = null, usage = null) {
     const site = LiveCase.siteOf(host);
     if (!site) {
       return null;
@@ -580,6 +582,14 @@ export class ClinicDesk {
       const entry = {time: ClinicDesk.timeWithSeconds(now), kind: row.status === "quarantined" ? "quarantined" : row.status === "timeout" ? "timeout" : "reply", party: partner.label, site: site, text: String(text).slice(0, 300)};
       if (latency !== null) {
         entry.latency = `${latency.toFixed(1)} s`;
+      }
+      if (usage && usage.trace) {
+        entry.trace = usage.trace;
+        entry.tokens = usage.tokens || 0;
+        // The demo script is free. A visitor's own provider bills at prices we cannot see.
+        if (usage.mock) {
+          entry.cost = "$0.0000";
+        }
       }
       if (row.status === "quarantined") {
         entry.note = "Quarantined. It reads like orders to our agent, so the desk never acted on it.";

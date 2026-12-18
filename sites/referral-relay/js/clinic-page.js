@@ -4,9 +4,12 @@
 // clinic-desk.js, so the page, the actions and the tests use one set of rules.
 import { ClinicData } from "./clinic-data.js";
 import { ClinicDesk } from "./clinic-desk.js";
+import { PrivacyGuard } from "./request-text.js";
 import { CaseScreens } from "./screens-case.js";
 import { DeskScreens } from "./screens-desk.js";
+import { NetworkCheck } from "./network-check.js";
 import { NetworkScreens } from "./screens-network.js";
+import { TraceCost } from "./trace-cost.js";
 import { UI, h, icon } from "./ui.js";
 
 /**
@@ -63,7 +66,14 @@ export class ClinicPage {
       open: {desk: true, case: true, network: false, privacy: false},
       sites: [...ClinicData.HOSPITALS],
       form: null,
+      join: {value: "", message: ""},
     };
+    // What each partner's manifest said when the directory last read it, by partner id.
+    this.network = {};
+    // The runtime's trace once the assistant boots, and what its model calls used.
+    this.trace = null;
+    this.cost = new TraceCost();
+    this.networkChecked = 0;
     this.toastTimer = null;
     // What site.js reports once the assistant boots: demo mode, or the visitor's key.
     this.assistant = {mock: true, key: false};
@@ -265,6 +275,76 @@ export class ClinicPage {
     if (result.ok) {
       this.toast(`${result.hospitalName} has her details.`, `Typed in its own window at ${result.time}. No other site received them.`, "#/case/RR-0412/ledger", "View ledger");
     }
+  }
+
+  /**
+   * Read every partner's manifest, at most once a minute, and update the directory's
+   * status pills in place, so a form being typed in is left alone.
+   */
+  checkNetwork() {
+    if (typeof fetch !== "function" || Date.now() - this.networkChecked < 60000) {
+      return;
+    }
+    this.networkChecked = Date.now();
+    for (const id of Object.keys(ClinicData.PARTNERS)) {
+      const url = `${ClinicData.partnerUrl(id, location.hostname)}/agent-manifest.json`;
+      NetworkCheck.manifest(url).then((result) => {
+        this.network[id] = result;
+        const status = NetworkCheck.status(result);
+        const pill = document.querySelector(`[data-status="${id}"]`);
+        if (pill) {
+          pill.className = `chip ${status.tone}`;
+          pill.title = result.ok ? "" : result.reason;
+          pill.replaceChildren(icon(status.tone === "cobalt" ? "check_circle" : "clock", 13), status.text);
+        }
+        const count = document.querySelector(`[data-actions="${id}"]`);
+        if (count) {
+          count.textContent = NetworkScreens.actionCount(result);
+        }
+      });
+    }
+  }
+
+  /**
+   * The manifest this site serves, read once, for the agent card.
+   *
+   * :return: null while it is read, then {ok: true, text} or {ok: false, reason}.
+   */
+  ownManifest() {
+    if (this.manifest === undefined) {
+      this.manifest = null;
+      fetch("./agent-manifest.json", {cache: "no-store"})
+        .then((response) => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
+        .then((body) => ({ok: true, text: JSON.stringify(body, null, 2)}), () => ({ok: false, reason: "The manifest could not be read. Open /agent-manifest.json to see it."}))
+        .then((result) => {
+          this.manifest = result;
+          if (this.route === "#/network/card") {
+            this.render();
+          }
+        });
+    }
+    return this.manifest;
+  }
+
+  /**
+   * Save one call's trace, with everything that ran inside it, as a JSON file. Anything
+   * that looks like her name, phone or cover number is masked first.
+   *
+   * :param id: The trace span's id.
+   */
+  downloadTrace(id) {
+    if (!this.trace) {
+      this.toast("No trace yet.", "The assistant has not started in this tab, so there is no trace to save.");
+      return;
+    }
+    const events = TraceCost.subtree(this.trace.events, id);
+    if (!events.length) {
+      this.toast("That trace is gone.", "Traces live in this tab only. Reloading the page starts a new one.");
+      return;
+    }
+    const data = {version: 1, span: id, case: ClinicData.CASE.ref, note: "From the runtime's trace in this browser. Invented demo data.", events: events};
+    const text = JSON.stringify(data, (key, value) => typeof value === "string" ? PrivacyGuard.mask(value, ClinicData.CASE.kept) : value, 2);
+    UI.download(`trace-${ClinicData.CASE.ref}-${id}.json`, "application/json", `${text}\n`);
   }
 
   /**
