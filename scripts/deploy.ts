@@ -18,7 +18,8 @@ import { join } from "node:path";
 import { SITES, liveOrigin } from "../sites.config.ts";
 import { ROOT, run } from "./lib.ts";
 
-const WRANGLER = ["bunx", "wrangler@4"];
+// "bun x" is bunx through the bun binary itself, so it starts the same way on Windows.
+const WRANGLER = [process.execPath, "x", "wrangler@4"];
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const chosen = args.filter((a) => !a.startsWith("--"));

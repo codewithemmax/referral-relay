@@ -81,7 +81,10 @@ once a hospital has accepted. Each answer appears on a departures board for beds
 node conformance/check_site.mjs https://referral-relay.pages.dev/
 ```
 
-Result on the live site: _to be filled in after the deploy._
+Result on the live site, 18 December 2026: **PASS**. All of S1–S2, M1–M5, L1, N1–N12,
+F1, R1, P1, P3, P4 and P6 pass. P2 was skipped because no Otari key was set (the key is
+optional). P5 is not checked by this version of the check. Every partner passes
+`check_partner.mjs` from https://referral-relay.pages.dev.
 
 ## What's next
 

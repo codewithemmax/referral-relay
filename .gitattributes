@@ -1,0 +1,8 @@
+# Keep LF line endings on every system, Windows included. The CI checks compare files
+# byte for byte (shared copies, generated fonts.css), so a CRLF checkout would fail them.
+* text=auto eol=lf
+
+# Binary files: never touched.
+*.woff2 binary
+*.png binary
+*.ico binary
