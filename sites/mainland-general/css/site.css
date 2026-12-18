@@ -98,3 +98,11 @@ button.secondary:hover { background: var(--site-primary-tint); }
   .board td:last-child { grid-column: 1 / -1; color: var(--site-text-2); padding-top: 0; }
   .panel .facts { grid-template-columns: 1fr; }
 }
+
+/* The handover window (handover.html) and the arrivals list */
+.window .field { display: grid; gap: 6px; margin: 0 0 14px; }
+.window .field label { font-weight: 600; }
+.window .field input { font: inherit; color: var(--site-ink); background: var(--site-paper); border: 1px solid var(--site-line); border-radius: var(--site-radius); padding: 9px 12px; max-width: 420px; }
+.window .field input:focus { outline: 2px solid var(--site-primary); outline-offset: 1px; }
+.arrivals { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.arrivals li { padding: 12px 14px; border: 1px solid var(--site-line); border-radius: var(--site-radius); background: var(--site-paper); }

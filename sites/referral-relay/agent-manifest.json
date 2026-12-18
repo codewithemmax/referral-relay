@@ -1,0 +1,89 @@
+{
+  "brand": "Referral Relay Desk Assistant",
+  "networks": [
+    {
+      "name": "referral_relay",
+      "front_man": "relay_desk",
+      "hocon": "./referral_relay.network.json",
+      "description": "Ask nearby hospitals for a bed for the clinic's live case, then the blood bank and the insurer, without sending who the patient is.",
+      "tags": [
+        "agentified-website",
+        "clinic",
+        "referral-relay-demo"
+      ],
+      "sample_queries": [
+        "Which hospital is holding a bed for RR-0412, and for how long?",
+        "Ask the hospitals for a bed for case RR-0412.",
+        "Ask Lagos Blood Service to hold 2 units O+ for Ikoyi Teaching Hospital.",
+        "Check with Harbour Health whether Maternity Plus covers a maternity admission at Ikoyi Teaching.",
+        "Hand case RR-0412 over to Ikoyi Teaching Hospital.",
+        "Send the patient's name and phone to Mainland General."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:8090/v1",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081",
+    "http://localhost:8082",
+    "http://localhost:8083",
+    "http://localhost:8084",
+    "http://localhost:8085"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the five partner sites in allowed_peers, each after the nurse agrees on a consent card. Requests carry no name, phone, address or cover number."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "referral_relay",
+    "front_man": "relay_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2142B5"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "referral_relay",
+        "front_man": "relay_desk",
+        "aliases": [
+          "referral_relay",
+          "relay_desk"
+        ],
+        "url": "referral_relay"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_case",
+      "get_board",
+      "get_ledger",
+      "draft_request",
+      "confirm_handover"
+    ]
+  }
+}

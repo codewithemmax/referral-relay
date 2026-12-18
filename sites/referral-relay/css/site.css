@@ -50,7 +50,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Layout */
 .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: calc(100vh - 86px); }
-.layout.collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+.layout.collapsed { grid-template-columns: minmax(0, 1fr); }
 .layout.collapsed .sidebar { display: none; }
 .sidebar { display: flex; flex-direction: column; gap: var(--rr-space-2); padding: var(--rr-space-4) var(--rr-space-3); border-right: 1px solid var(--rr-line); background: var(--rr-sand); }
 .clinic-card { display: flex; gap: 10px; padding: 8px 8px 16px; border-bottom: 1px solid var(--rr-line); }

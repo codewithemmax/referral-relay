@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receive a patient · demo hospital</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="./img/crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./shared/fonts.css">
+  <link rel="stylesheet" href="./shared/demo-notice.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/site.css">
+  <script type="module" src="./shared/hospital/handover-window.js"></script>
+</head>
+<body>
+  <p class="demo-notice" role="note"><strong>Demo</strong> with invented hospitals and data. Not for real emergencies.</p>
+  <main class="wrap window">
+    <div class="intro">
+      <p class="kicker">Handover from the referring clinic</p>
+      <h1>Receive a patient at <span id="hospital-name">this hospital</span></h1>
+      <p class="lede">The clinic kept her name and family phone until now. Type them here, on this hospital's own site. They stay with this hospital's admissions desk and are not sent back to the clinic or to any other site.</p>
+    </div>
+    <section class="panel" aria-labelledby="case-heading">
+      <h2 id="case-heading">The case</h2>
+      <dl class="facts">
+        <dt>Case</dt><dd id="case-ref"></dd>
+        <dt>Bed held</dt><dd id="hold-ref"></dd>
+      </dl>
+      <p id="recorded-note" class="judge-banner" hidden>Recorded demo: this browser holds no real bed for this case, so the handover is kept as part of the recording.</p>
+    </section>
+    <form id="handover-form" class="panel answer" novalidate>
+      <h2>Her details</h2>
+      <p id="handover-error" class="field-error" role="alert" hidden></p>
+      <p class="field"><label for="handover-name">Full name</label><input id="handover-name" name="name" autocomplete="off" required></p>
+      <p class="field"><label for="handover-phone">Family phone</label><input id="handover-phone" name="phone" inputmode="tel" autocomplete="off" required></p>
+      <div class="actions">
+        <button type="submit">Receive the patient</button>
+        <button type="button" class="secondary" id="handover-cancel">Close without handing over</button>
+      </div>
+    </form>
+    <section id="handover-done" class="panel confirmation" hidden>
+      <h2 tabindex="-1">Handover received</h2>
+      <p></p>
+      <button type="button" class="secondary" id="handover-close">Close this window</button>
+    </section>
+  </main>
+</body>
+</html>

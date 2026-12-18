@@ -180,7 +180,8 @@ export class NetworkScreens {
   }
 
   /**
-   * AI key and model. The key form arrives with the clinic's agent.
+   * AI key and model. The key form is the runtime's own, under the chat, so the key goes
+   * from this browser straight to the provider and this page never reads it.
    *
    * :param page: The page object.
    * :return: The screen.
@@ -200,10 +201,11 @@ export class NetworkScreens {
             h("p.small", {}, "Without a key, demo mode answers in the chat from a short script and still follows the network's rules.")),
           h("section.card", {"aria-labelledby": "form-title"},
             h("h2", {id: "form-title"}, "Your provider"),
-            h("div.field", {}, h("label", {for: "byok-base"}, "Base URL"), h("input.mono", {id: "byok-base", disabled: true, placeholder: "https://api.example.com/v1"})),
-            h("div.field", {}, h("label", {for: "byok-model"}, "Model"), h("input.mono", {id: "byok-model", disabled: true})),
-            h("div.field", {}, h("label", {for: "byok-key"}, "API key"), h("input.mono", {id: "byok-key", type: "password", disabled: true, autocomplete: "off"})),
-            h("p.chip.muted", {}, "The key form is not connected in this build"))),
+            h("p", {}, page.assistant.key
+              ? "Your key is set in this browser. The desk's assistant sends it only to the provider you chose."
+              : "Demo mode is on: no key, and the chat answers from a short script. Add a key to use a real model."),
+            h("p.small", {}, "The settings are the assistant's own, under the chat: a key for Otari or OpenRouter, or any OpenAI-compatible base URL, model and key."),
+            h("button.button.primary", {type: "button", onclick: () => page.openModelSettings()}, icon("key", 15), "Open AI model settings"))),
       ],
     };
   }

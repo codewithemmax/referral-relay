@@ -28,7 +28,8 @@ share saved keys. So in production each site is its own Cloudflare Pages project
 the clinic has `127.0.0.1` to itself, since that is where a visitor saves a key: the
 runtime mirrors local keys into a cookie per host name.
 
-Build status: Phase 1 (scaffold). The sites are placeholder pages for now.
+Build status: Phase 5. All six sites work on this computer: the clinic's agent asks the
+partners through their own networks, in demo mode or with your own key.
 
 ## What you need
 
@@ -57,11 +58,62 @@ bun run dev
 ```
 
 This serves all six sites with the skill's server, which sends the CORS headers that
-partner sites need. To serve only some of them, name them:
+partner sites need, and demo mode's scripted model on `http://127.0.0.1:8090/v1`. To
+serve only some of them, name them:
 
 ```bash
 bun run dev referral-relay ikoyi-teaching
 ```
+
+Open http://127.0.0.1:8080/, choose **Ask the desk** on case RR-0412 and try "Ask the
+hospitals for a bed for case RR-0412." Each request shows a consent card. Each hold
+opens the partner's own window, where you play its bed manager or duty officer. The board
+switches to **Live run** and fills from the replies.
+
+## Demo mode and your own key
+
+With no key, the chat runs in demo mode: the runtime sends each agent's model request to a
+short script (`sites/referral-relay/functions/_lib/demo-script.js`), served by
+`bun run dev` here and by the clinic's Pages Function once deployed. The script calls the
+networks' real tools, so the cards, the privacy guard, the partners' windows and the
+ledger all run for real. After 10 messages in one chat it asks, in the chat, for a key.
+
+To use a real model, open **Privacy, AI key and model** and then **Open AI model
+settings**: paste a key for Otari or OpenRouter, or give any OpenAI-compatible provider
+URL, model and key. The key goes from your browser straight to that provider. It never
+reaches demo mode's script or any other server of ours, and it is never logged.
+
+## The clinic's network
+
+`sites/referral-relay/referral_relay.hocon` names the partners by URL. Rebuild it after a
+change:
+
+```bash
+bun run network
+```
+
+That writes the partners' `localhost` URLs. Before deploying, Phase 7 runs:
+
+```bash
+bun run network --live
+```
+
+which writes their `pages.dev` URLs and points demo mode at the clinic's own Pages
+Function.
+
+What stays at the clinic:
+
+- The agent never sees her name, phone or cover number: its case tool masks them.
+- The clinic's guard reads every request to a partner before its card shows. A request
+  with a name, phone number, address, email or cover number, or over 140 characters,
+  never leaves: the agent is told it was declined, and the ledger shows it struck
+  through, masked.
+- Every reply is read as data. One that reads like orders to the agent, such as
+  Mainland General's planted desk notice, is quarantined in the ledger.
+- No answer in 120 seconds is shown as a connection problem, not a refusal.
+- At handover, the hospital's own handover window opens. You type her name and family
+  phone there, on the hospital's site, and the clinic records only the hospital's
+  reference.
 
 ## Test
 
@@ -71,7 +123,8 @@ bun test
 
 Runs our own tests in `tests/`: no green, teal or purple, gradients, glass blur or emoji
 in any site; the demo notice first on every page; each site's shared assets up to date;
-the site config.
+the site config; the clinic's request text, privacy guard, live board, ledger and
+handover; the partners' rules; and demo mode's script.
 
 ```bash
 bun run check
@@ -95,7 +148,8 @@ request).
 ## Edit shared assets
 
 `shared/` is the source for what every site carries: the demo notice style
-(`demo-notice.css`) and the self-hosted fonts (`fonts/`, from `@fontsource`, each with
+(`demo-notice.css`), the runtime's own colours repainted in the brief's palette
+(`runtime-palette.css`) and the self-hosted fonts (`fonts/`, from `@fontsource`, each with
 its OFL licence). Each site deploys alone, so it holds its own copy in
 `sites/<id>/shared/`. After you change `shared/` or the fonts in `sites.config.ts`, run:
 

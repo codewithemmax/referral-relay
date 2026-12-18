@@ -65,6 +65,8 @@ export class ClinicPage {
       form: null,
     };
     this.toastTimer = null;
+    // What site.js reports once the assistant boots: demo mode, or the visitor's key.
+    this.assistant = {mock: true, key: false};
   }
 
   /**
@@ -77,6 +79,7 @@ export class ClinicPage {
     window.addEventListener("hashchange", this.onRoute.bind(this));
     window.addEventListener("storage", this.render.bind(this));
     document.addEventListener("keydown", this.onKey.bind(this));
+    window.addEventListener("message", this.onHandoverMessage.bind(this));
     setInterval(this.tick.bind(this), 1000);
     if (!location.hash || location.hash === "#") {
       history.replaceState(null, "", ClinicPage.HOME);
@@ -212,18 +215,118 @@ export class ClinicPage {
   }
 
   /**
-   * Hand the case over to the hospital holding a bed. Irreversible: the caller confirms.
+   * Open the handover window of the hospital holding a bed. The nurse types her name and
+   * family phone there, on the hospital's own site; they never pass through this page's
+   * agent. Irreversible once she confirms in that window: the caller confirms first.
    *
    * :param args: An object with caseRef and hospital.
-   * :return: The handover, or {ok: false, reason, field}.
+   * :return: {ok: true, status, hospital, url} or {ok: false, reason, field}.
    */
   confirmHandover(args) {
-    const result = this.desk.confirmHandover(args);
-    if (result.ok) {
-      this.render();
-      this.toast(`${result.hospitalName} has her details.`, `Shared at ${result.time} with this hospital only.`, "#/case/RR-0412/ledger", "View ledger");
+    const result = this.desk.handoverWindow(args, globalThis.location ? globalThis.location.hostname : "");
+    if (!result.ok) {
+      return result;
     }
-    return result;
+    const opened = window.open(result.url, "rr-handover", "popup,width=560,height=720");
+    if (!opened) {
+      return {ok: false, reason: `The browser blocked ${result.hospitalName}'s window. Allow pop-ups for this site, then try again.`, field: "hospital"};
+    }
+    this.pendingHandover = {origin: result.origin, hospital: result.hospital, caseRef: result.caseRef};
+    this.toast(`${result.hospitalName}'s window is open.`, "Type her name and family phone there. Nothing is shared until you confirm in that window.");
+    return {
+      ok: true,
+      status: "window_open",
+      caseRef: result.caseRef,
+      hospital: result.hospital,
+      hospitalName: result.hospitalName,
+      note: `${result.hospitalName}'s handover window is open. The nurse types the name and phone there. Nothing has been shared yet.`,
+    };
+  }
+
+  /**
+   * Hear back from a hospital's handover window. Only the window this page opened, on
+   * the hospital's exact origin, is heard, and its message never holds the name or phone.
+   *
+   * :param event: The message event.
+   */
+  onHandoverMessage(event) {
+    const pending = this.pendingHandover;
+    const data = event.data;
+    if (!pending || event.origin !== pending.origin || !data || data.type !== "rr-handover") {
+      return;
+    }
+    this.pendingHandover = null;
+    if (!data.ok || data.caseRef !== pending.caseRef) {
+      this.toast("Nothing was shared.", String(data.reason || "The hospital's window closed without a handover.").slice(0, 160));
+      return;
+    }
+    const result = this.desk.recordHandover({caseRef: data.caseRef, hospital: pending.hospital, reference: data.reference});
+    this.render();
+    if (result.ok) {
+      this.toast(`${result.hospitalName} has her details.`, `Typed in its own window at ${result.time}. No other site received them.`, "#/case/RR-0412/ledger", "View ledger");
+    }
+  }
+
+  /**
+   * Draw the page again after the live case changed.
+   */
+  refresh() {
+    this.render();
+  }
+
+  /**
+   * Note how the assistant booted, for the top bar.
+   *
+   * :param info: An object with mock and key.
+   */
+  setAssistant(info) {
+    this.assistant = {...this.assistant, ...info};
+    this.render();
+  }
+
+  /**
+   * Open the Ask screen, where the chat and its consent cards live.
+   */
+  showAssistant() {
+    if (!document.querySelector("#assistant-slot")) {
+      location.hash = "#/case/RR-0412/ask";
+      this.onRoute();
+    }
+  }
+
+  /**
+   * Open the Ask screen with the assistant's AI model settings showing.
+   */
+  openModelSettings() {
+    this.showAssistant();
+    const settings = document.querySelector("#agent-app .ns-settings");
+    if (settings) {
+      settings.open = true;
+      settings.scrollIntoView({block: "center"});
+      const summary = settings.querySelector("summary");
+      if (summary) {
+        summary.focus();
+      }
+    }
+  }
+
+  /**
+   * Put the one assistant section in the Ask screen's slot, or back in its hidden home.
+   * The same element moves, so the chat, its cards and its settings survive each redraw.
+   *
+   * :param focused: The element inside the chat that had focus before the redraw, or null.
+   */
+  placeAssistant(focused) {
+    const assistant = document.querySelector("#assistant");
+    const home = document.querySelector("#assistant-home");
+    if (!assistant || !home) {
+      return;
+    }
+    const slot = this.root.querySelector("#assistant-slot");
+    (slot || home).append(assistant);
+    if (slot && focused && assistant.contains(focused)) {
+      focused.focus({preventScroll: true});
+    }
   }
 
   /**
@@ -248,6 +351,13 @@ export class ClinicPage {
       return;
     }
     const scrollY = window.scrollY;
+    // Take the chat out before the redraw, so it is moved, never thrown away.
+    const assistant = document.querySelector("#assistant");
+    const focused = assistant && assistant.contains(document.activeElement) ? document.activeElement : null;
+    const home = document.querySelector("#assistant-home");
+    if (assistant && home) {
+      home.append(assistant);
+    }
     const sameRoute = this.root.dataset.route === this.route;
     const state = this.desk.state();
     const screen = this.screen(state);
@@ -268,6 +378,7 @@ export class ClinicPage {
       parts.push(screen.modal);
     }
     this.root.replaceChildren(...parts);
+    this.placeAssistant(focused);
     this.root.dataset.route = this.route;
     if (sameRoute) {
       window.scrollTo(0, scrollY);
@@ -346,7 +457,7 @@ export class ClinicPage {
       h("a.speed", {href: "#/network/directory", title: "Partner sites answering now"},
         h("span.bars", {"aria-hidden": "true"}, h("i"), h("i"), h("i"), h("i"), h("i.slow")),
         h("span", {}, `${fast} fast · ${slow} slow`)),
-      h("a.demo-key", {href: "#/privacy/key"}, icon("key", 14), h("span", {}, "Demo mode · add key")),
+      h("a.demo-key", {href: "#/privacy/key"}, icon("key", 14), h("span", {}, this.assistant.key ? "Your key · connected" : "Demo mode · add key")),
       h("a.icon-button.bell", {href: "#/case/RR-0412/ledger", "aria-label": "Latest replies, in the ledger"}, icon("bell", 18), h("span.dot", {"aria-hidden": "true"})),
       h("button.icon-button", {type: "button", "aria-label": "Start the demo walkthrough", onclick: () => this.startTour()}, icon("help", 18)),
       h("div.nurse", {},
@@ -560,6 +671,10 @@ export class ClinicPage {
    */
   tick() {
     if (!this.root) {
+      return;
+    }
+    if (this.desk.liveExpire()) {
+      this.render();
       return;
     }
     const clock = document.querySelector("#scene-clock");

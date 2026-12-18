@@ -3,6 +3,7 @@
 // own controls, site-actions.js and site.js all use, so they share one set of rules and
 // state. Each site's own data is js/hospital-data.js.
 import { BedDesk } from "./bed-desk.js";
+import { ArrivalStore } from "./handover-window.js";
 import { HospitalData } from "../../js/hospital-data.js";
 
 /**
@@ -29,6 +30,8 @@ export class HospitalPage {
       deskHow: document.getElementById("desk-how"),
       deskHolds: document.getElementById("desk-holds"),
       deskPrivacy: document.getElementById("desk-privacy"),
+      arrivals: document.getElementById("arrivals-list"),
+      arrivalsEmpty: document.getElementById("arrivals-empty"),
     };
     this.fillDesk();
     this.fillFilter();
@@ -176,6 +179,32 @@ export class HospitalPage {
     }
     this.el.holds.replaceChildren(...items);
     this.el.holdsEmpty.hidden = items.length > 0;
+    this.renderArrivals();
+  }
+
+  /**
+   * Draw the patients handed over to this hospital, for admissions. Their names come
+   * from the handover window only, and never go into getState(), which the agent reads.
+   */
+  renderArrivals() {
+    if (!this.el.arrivals) {
+      return;
+    }
+    const items = [];
+    for (const arrival of ArrivalStore.load().reverse()) {
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = `${arrival.name} · case ${arrival.caseRef}`;
+      const line = document.createElement("p");
+      const where = arrival.ward ? `${arrival.ward}, ask for ${arrival.askFor}` : "recorded demo, no bed held in this browser";
+      line.textContent = `Hold ${arrival.reference || "none"} · ${where} · family phone ${arrival.phone} · received ${this.desk.timeOfDay(Date.parse(arrival.receivedAt))} WAT`;
+      item.append(title, line);
+      items.push(item);
+    }
+    this.el.arrivals.replaceChildren(...items);
+    if (this.el.arrivalsEmpty) {
+      this.el.arrivalsEmpty.hidden = items.length > 0;
+    }
   }
 
   /**

@@ -83,5 +83,16 @@ export function devOrigin(site: Site): string {
   return `http://${site.dev.host}:${site.dev.port}`;
 }
 
+/** A site's address once deployed on Cloudflare Pages. */
+export function liveOrigin(site: Site): string {
+  return `https://${site.pagesProject}.pages.dev`;
+}
+
+/**
+ * Demo mode's scripted model: a local bun server in `bun run dev`, and the clinic's own
+ * Pages Function once deployed. The clinic's manifest names it with mock: true.
+ */
+export const DEMO_ROUTER = { dev: "http://127.0.0.1:8090/v1", live: "https://referral-relay.pages.dev/api/demo/v1" };
+
 /** The demo notice every page shows, word for word. */
 export const DEMO_NOTICE = "Demo with invented hospitals and data. Not for real emergencies.";

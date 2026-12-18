@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/site.css">
   <link rel="stylesheet" href="./css/assistant.css">
+  <link rel="stylesheet" href="./shared/runtime-palette.css">
   <script type="module" src="./shared/hospital/hospital-page.js"></script>
   <script type="module" src="./site.js"></script>
 </head>
@@ -65,6 +66,13 @@
         <p id="holds-message" class="message" role="status"></p>
         <ul id="holds-list" class="holds"></ul>
         <p id="holds-empty" class="empty">No beds held.</p>
+      </section>
+
+      <section id="arrivals" aria-labelledby="arrivals-heading">
+        <h2 id="arrivals-heading">Patients handed over</h2>
+        <p class="section-note">For admissions only. The referring clinic types her name and family phone in this hospital's handover window, once a bed is held. The hospital's assistant never reads them.</p>
+        <ul id="arrivals-list" class="arrivals"></ul>
+        <p id="arrivals-empty" class="empty">No patient has been handed over in this browser.</p>
       </section>
     </div>
 

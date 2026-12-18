@@ -99,7 +99,7 @@ export class ClinicActions {
           sex: {type: "string", enum: Object.keys(RequestText.SEXES)},
           condition: {type: "string", enum: Object.keys(RequestText.CONDITIONS)},
           gestationWeeks: {type: "integer", minimum: 4, maximum: 44, description: "Weeks of pregnancy, only when she is pregnant."},
-          needs: {type: "array", minItems: 1, maxItems: 4, uniqueItems: true, items: {type: "string", enum: Object.keys(RequestText.NEEDS)}, description: "What she needs. At least one bed, cot or theatre slot."},
+          needs: {type: "array", minItems: 1, maxItems: 4, items: {type: "string", enum: Object.keys(RequestText.NEEDS)}, description: "What she needs. At least one bed, cot or theatre slot."},
           bloodGroup: {type: "string", enum: RequestText.BLOOD_GROUPS, description: "Needed when needs has blood."},
           bloodUnits: {type: "integer", minimum: 1, maximum: 6},
           urgency: {type: "string", enum: Object.keys(RequestText.URGENCY)},
@@ -118,7 +118,7 @@ export class ClinicActions {
   static confirmHandover(page) {
     return {
       name: "confirm_handover",
-      description: `Hand case ${ClinicData.CASE.ref} over to the one hospital holding a bed for it: her full name and family phone go to that hospital only. It cannot be undone. Call it only when the visitor asks to hand over. The browser asks the visitor to confirm. The site refuses a hospital that is not holding a bed now, or a case already handed over.`,
+      description: `Hand case ${ClinicData.CASE.ref} over to the one hospital holding a bed for it. It opens that hospital's own handover window, where the visitor types her full name and family phone for that hospital only; you never see or send them. Once the visitor confirms there, it cannot be undone. Call it only when the visitor asks to hand over. The browser asks the visitor to confirm first. The site refuses a hospital that is not holding a bed now, or a case already handed over.`,
       effect: "irreversible",
       inputSchema: {
         type: "object",
