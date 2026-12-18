@@ -1,0 +1,18 @@
+/* Harbour Health Cover (insurer). Ochre, Red Hat Display headings, Red Hat Text. */
+:root {
+  --site-primary: #8A5A00;
+  --site-primary-hover: #6B4600;
+  --site-primary-tint: #F6ECD6;
+  --site-primary-line: #E3CC9C;
+  --site-ink: #221B0F;
+  --site-text-2: #5F5442;
+  --site-page: #FBF8F1;
+  --site-paper: #FFFFFF;
+  --site-line: #E7DEC9;
+  --site-alert: #A3301B;
+  --site-heading-font: "Red Hat Display", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-font: "Red Hat Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-radius: 8px;
+  --ns-primary: var(--site-primary);
+  --ns-accent: var(--site-ink);
+}

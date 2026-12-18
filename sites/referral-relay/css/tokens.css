@@ -1,0 +1,94 @@
+/*
+ * Referral Relay design tokens, taken from the design canvas (16 screens).
+ *
+ * Rules from the brief: cobalt is the primary. Danfo yellow is for the demo strip,
+ * "waiting" and highlights. Vermilion is for system failure only (a blocked request, a
+ * site that cannot be reached), never for a hospital's "no". No green, teal or purple,
+ * no gradients, no glass blur. `bun test` enforces the colour rule on every site.
+ */
+:root {
+  /* Ink and paper */
+  --rr-ink: #1A1612;
+  --rr-ink-2: #3E382F;
+  --rr-ink-3: #4A4238;
+  --rr-text-2: #5C5446;
+  --rr-text-3: #8C806A;
+  --rr-text-4: #A39A88;
+  --rr-on-ink: #EFE7D6;
+  --rr-white: #FFFFFF;
+
+  --rr-sand: #EEE8DA;        /* page */
+  --rr-sand-2: #F7F2E6;
+  --rr-sand-3: #EFE8DA;
+  --rr-sheet: #FBF8F1;       /* cards, panels */
+  --rr-line: #D8CEB6;
+  --rr-line-2: #C9BDA2;
+  --rr-line-soft: #E9E1CF;
+
+  /* Cobalt: primary actions, links, "accepted" and "covered" */
+  --rr-cobalt: #2142B5;
+  --rr-cobalt-hover: #1C3796;
+  --rr-cobalt-on-dark: #7D97F0;
+  --rr-cobalt-line: #B9C7F3;
+  --rr-cobalt-tint: #E3E9FB;
+  --rr-cobalt-wash: #EEF2FD;
+
+  /* Danfo yellow: demo strip, waiting, highlights, the current sidebar group */
+  --rr-danfo: #F2B80F;
+  --rr-danfo-deep: #C99700;
+  --rr-danfo-line: #EBCB6A;
+  --rr-danfo-tint: #FDF1C7;
+  --rr-danfo-ink: #5E4500;
+  --rr-danfo-ink-2: #7A5600;
+
+  /* The departures board */
+  --rr-board: #16130F;
+  --rr-board-deep: #14110D;
+  --rr-board-line: #2E2922;
+  --rr-board-text: #EFE7D6;
+  --rr-board-muted: #8C806A;
+
+  /* Vermilion: system failure only */
+  --rr-vermilion: #C2361D;
+  --rr-vermilion-dark: #8E2010;
+  --rr-vermilion-line: #EFB4A5;
+  --rr-vermilion-tint: #FBE4DD;
+
+  /* Type */
+  --rr-font: "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rr-mono: "Overpass Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --rr-size-xs: 11px;
+  --rr-size-sm: 12.5px;
+  --rr-size-ui: 13.5px;
+  --rr-size-body: 14px;
+  --rr-size-lead: 15px;
+  --rr-size-h3: 18px;
+  --rr-size-h2: 22px;
+  --rr-size-h1: 28px;
+  --rr-size-clock: 40px;
+  --rr-caps-tracking: 0.08em;
+
+  /* Shape */
+  --rr-radius-xs: 2px;
+  --rr-radius-sm: 4px;
+  --rr-radius: 6px;
+  --rr-radius-lg: 8px;
+  --rr-radius-pill: 999px;
+  --rr-shadow-tile: 0 1px 2px rgba(26, 22, 18, 0.2), 0 0 0 1px rgba(26, 22, 18, 0.06);
+  --rr-shadow-pop: 0 12px 32px rgba(20, 17, 13, 0.35);
+  --rr-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.38);
+  --rr-focus: 0 0 0 3px var(--rr-cobalt-line);
+
+  /* Space */
+  --rr-space-1: 4px;
+  --rr-space-2: 8px;
+  --rr-space-3: 12px;
+  --rr-space-4: 16px;
+  --rr-space-5: 24px;
+  --rr-space-6: 32px;
+  --rr-space-7: 48px;
+
+  /* The assistant runtime's own variables, set to this site's palette (assistant.css) */
+  --ns-primary: var(--rr-cobalt);
+  --ns-accent: var(--rr-ink);
+}

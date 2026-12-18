@@ -1,0 +1,18 @@
+/* Lekki Specialist Clinic (Hospital C). Copper, Libre Franklin throughout. */
+:root {
+  --site-primary: #A4511E;
+  --site-primary-hover: #823F16;
+  --site-primary-tint: #F6E7DC;
+  --site-primary-line: #E5C5AE;
+  --site-ink: #2B1D14;
+  --site-text-2: #6B5546;
+  --site-page: #FBF7F3;
+  --site-paper: #FFFFFF;
+  --site-line: #EADDD2;
+  --site-alert: #A0251B;
+  --site-heading-font: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-font: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-radius: 12px;
+  --ns-primary: var(--site-primary);
+  --ns-accent: var(--site-ink);
+}
