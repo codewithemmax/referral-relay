@@ -8,7 +8,7 @@
 // (Node.js 22+), which writes referral_relay.network.json and the discovery files.
 
 import { join } from "node:path";
-import { SITES, devOrigin } from "../sites.config.ts";
+import { DEMO_ROUTER, SITES, devOrigin, liveOrigin } from "../sites.config.ts";
 import { ROOT, SKILL, requireNode22, requireVendor } from "./lib.ts";
 
 await requireVendor();
@@ -16,12 +16,10 @@ requireNode22();
 const live = process.argv.includes("--live");
 const clinic = SITES.find((s) => s.role === "clinic")!;
 const partners = SITES.filter((s) => s.role !== "clinic");
-const liveOrigin = (s: (typeof SITES)[number]) => `https://${s.pagesProject}.pages.dev`;
 const dir = join(ROOT, "sites", clinic.id);
 
 /** Every partner's network URL on this computer and once deployed. */
 const urls = partners.map((s) => ({ dev: `${devOrigin(s)}/${s.network}`, live: `${liveOrigin(s)}/${s.network}`, devOrigin: devOrigin(s), liveOrigin: liveOrigin(s) }));
-export const DEMO_ROUTER = { dev: "http://127.0.0.1:8090/v1", live: `${liveOrigin(clinic)}/api/demo/v1` };
 
 const hoconPath = join(dir, `${clinic.network}.hocon`);
 let hocon = await Bun.file(hoconPath).text();
