@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "harbour_health",
+      "front_man": "harbour_cover_desk",
+      "aliases": [
+        "harbour_health",
+        "harbour_cover_desk"
+      ],
+      "url": "harbour_health"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

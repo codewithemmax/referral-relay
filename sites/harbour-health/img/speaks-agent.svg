@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 31" width="88" height="31" role="img" aria-label="Speaks agent">
+  <rect x="0.5" y="0.5" width="87" height="30" rx="6" fill="#F6ECD6" stroke="#8A5A00"/>
+  <rect x="3" y="3" width="25" height="25" rx="5" fill="#8A5A00"/>
+  <path d="M15.5 7 L22 10 L22 13.5 Q22 17 15.5 19 Q9 17 9 13.5 L9 10 Z" fill="#FFFFFF"/>
+  <path d="M8 23 Q11.5 20.5 15.5 23 T23 23" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="58" y="13" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="7" letter-spacing="0.6" fill="#5F5442">SPEAKS</text>
+  <text x="58" y="24" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.4" fill="#8A5A00">AGENT</text>
+</svg>
