@@ -1,0 +1,20 @@
+# The challenge repo, fetched by `bun run setup` at the commit in agentic-web.lock
+/vendor/
+
+# Installed packages and build output (there should be none: the sites are static)
+node_modules/
+dist/
+.wrangler/
+
+# Secrets: never commit keys. Cloudflare reads local secrets from .dev.vars.
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+
+# Local logs and conformance output
+*.log
+requests.jsonl
+results/
+.DS_Store

@@ -1,0 +1,14 @@
+{
+  "name": "referral-relay",
+  "private": true,
+  "type": "module",
+  "description": "Referral Relay and its five partner sites: six open agentic websites for the Open Agentic Web Challenge. All data is invented.",
+  "scripts": {
+    "setup": "bun scripts/setup-skill.ts",
+    "sync": "bun scripts/sync-shared.ts",
+    "fonts": "bun scripts/fetch-fonts.ts",
+    "dev": "bun scripts/dev.ts",
+    "check": "bun scripts/sync-shared.ts --check && bun scripts/secret-scan.ts && bun scripts/skill-checks.ts",
+    "ci": "bun test && bun run check"
+  }
+}

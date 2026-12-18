@@ -1,0 +1,4 @@
+# bun test runs only our tests, not the challenge repo's under vendor/ or the skill tests
+# under sites/*/tests/ (those run on Node 22: `bun run check`).
+[test]
+root = "tests"
