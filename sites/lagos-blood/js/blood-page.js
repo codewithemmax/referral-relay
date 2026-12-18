@@ -1,71 +1,54 @@
-// The bed board page. It makes one page object at startup, App.page, which the page's own
+// The stock page. It makes one page object at startup, App.page, which the page's own
 // controls, site-actions.js and site.js all use, so they share one set of rules and state.
-import { BedDesk } from "./bed-desk.js";
-import { HospitalData } from "./hospital-data.js";
+import { BloodData } from "./blood-data.js";
+import { UnitDesk } from "./unit-desk.js";
 
 /**
- * The page object: reads the board, filters it by ward and releases holds.
+ * The page object: reads the stock, filters it by group and releases holds.
  */
-export class HospitalPage {
+export class BloodPage {
   /**
-   * Find the page's elements, fill the fixed text and draw the board.
+   * Find the page's elements, fill the fixed text and draw the stock.
    */
   constructor() {
-    this.desk = new BedDesk(HospitalData);
-    this.wardShown = "all";
+    this.desk = new UnitDesk();
+    this.groupShown = "all";
     this.el = {
       today: document.getElementById("today"),
       timeNow: document.getElementById("time-now"),
-      filter: document.getElementById("ward-filter"),
-      summary: document.getElementById("bed-summary"),
-      rows: document.getElementById("bed-rows"),
+      filter: document.getElementById("group-filter"),
+      summary: document.getElementById("stock-summary"),
+      rows: document.getElementById("stock-rows"),
       holds: document.getElementById("holds-list"),
       holdsEmpty: document.getElementById("holds-empty"),
       holdsMessage: document.getElementById("holds-message"),
-      deskHours: document.getElementById("desk-hours"),
-      deskHow: document.getElementById("desk-how"),
-      deskHolds: document.getElementById("desk-holds"),
-      deskPrivacy: document.getElementById("desk-privacy"),
     };
-    this.fillDesk();
-    this.fillFilter();
+    document.getElementById("desk-hours").textContent = BloodData.DESK.hours;
+    document.getElementById("desk-how").textContent = BloodData.DESK.how;
+    document.getElementById("desk-holds").textContent = BloodData.DESK.holds;
+    document.getElementById("desk-privacy").textContent = BloodData.DESK.privacy;
+    document.getElementById("desk-hospitals").textContent = Object.values(BloodData.HOSPITALS).join(", ");
+    this.el.filter.replaceChildren(new Option("All groups", "all"));
+    for (const group of BloodData.groups()) {
+      this.el.filter.append(new Option(group, group));
+    }
+    this.el.filter.value = this.groupShown;
     this.el.filter.addEventListener("change", this.onFilter.bind(this));
     this.render();
   }
 
   /**
-   * Fill the referral desk facts from the hospital's data.
-   */
-  fillDesk() {
-    this.el.deskHours.textContent = HospitalData.REFERRAL_DESK.hours;
-    this.el.deskHow.textContent = HospitalData.REFERRAL_DESK.how;
-    this.el.deskHolds.textContent = HospitalData.REFERRAL_DESK.holds;
-    this.el.deskPrivacy.textContent = HospitalData.REFERRAL_DESK.privacy;
-  }
-
-  /**
-   * Fill the ward filter's options.
-   */
-  fillFilter() {
-    this.el.filter.replaceChildren(new Option("All wards", "all"));
-    for (const ward of HospitalData.WARDS) {
-      this.el.filter.append(new Option(ward.name, ward.id));
-    }
-    this.el.filter.value = this.wardShown;
-  }
-
-  /**
-   * Give the ids the ward filter takes.
+   * Give the values the group filter takes.
    *
-   * :return: "all" and each ward id.
+   * :return: "all" and each blood group.
    */
   static filterIds() {
-    return ["all", ...HospitalData.wardIds()];
+    return ["all", ...BloodData.groups()];
   }
 
   /**
-   * Read the board as plain data: today, every ward's beds, the filter and this browser's
-   * holds.
+   * Read the stock as plain data: today, every group's units, the filter, the hospitals
+   * supplied and this browser's holds.
    *
    * :return: The page state.
    */
@@ -75,48 +58,48 @@ export class HospitalPage {
     for (const hold of this.desk.holds()) {
       holds.push({
         reference: hold.reference,
-        ward: hold.ward,
-        wardName: hold.wardName,
         caseRef: hold.caseRef,
-        condition: hold.conditionName,
-        ageBand: HospitalData.AGE_BANDS[hold.ageBand] || hold.ageBand,
-        gestationWeeks: hold.gestationWeeks,
+        bloodGroup: hold.bloodGroup,
+        units: hold.units,
+        forHospital: hold.forHospitalName,
         status: hold.status,
         heldUntil: hold.heldUntilTime,
       });
     }
     return {
-      hospital: HospitalData.NAME,
+      service: BloodData.NAME,
       page: new URL("./", document.URL).href,
       today: this.desk.dateOf(now),
       timeNow: `${this.desk.timeOfDay(now)} WAT`,
-      wardShown: this.wardShown,
-      wards: this.desk.availability(),
-      holdMinutes: HospitalData.HOLD_MINUTES,
-      maxArrivalMinutes: HospitalData.MAX_ARRIVAL_MINUTES,
+      groupShown: this.groupShown,
+      stock: this.desk.stock(),
+      hospitals: {...BloodData.HOSPITALS},
+      holdMinutes: BloodData.HOLD_MINUTES,
+      maxUnits: BloodData.MAX_UNITS,
+      maxNeededMinutes: BloodData.MAX_NEEDED_MINUTES,
       holds: holds,
-      referralDesk: {...HospitalData.REFERRAL_DESK},
+      desk: {...BloodData.DESK},
     };
   }
 
   /**
-   * Show one ward on the board, or all of them.
+   * Show one blood group, or all of them.
    *
-   * :param id: "all" or a ward id.
+   * :param group: "all" or a group.
    * :return: The new state, or {ok: false, reason, field}.
    */
-  showWard(id) {
-    if (!HospitalPage.filterIds().includes(id)) {
-      return {ok: false, reason: `This hospital has no ward called ${id}.`, field: "ward"};
+  showGroup(group) {
+    if (!BloodPage.filterIds().includes(group)) {
+      return {ok: false, reason: `This service does not know the blood group ${group}.`, field: "group"};
     }
-    this.wardShown = id;
-    this.el.filter.value = id;
+    this.groupShown = group;
+    this.el.filter.value = group;
     this.render();
     return this.getState();
   }
 
   /**
-   * Release a held bed through the desk's rules, and show the result in the holds panel.
+   * Release held units through the desk's rules, and show the result in the holds panel.
    *
    * :param args: An object with reference.
    * :return: The released hold, or {ok: false, reason, field}.
@@ -124,7 +107,7 @@ export class HospitalPage {
   releaseHold(args) {
     const result = this.desk.releaseHold(args);
     if (result.ok) {
-      this.el.holdsMessage.textContent = `Released ${result.reference}. The ${result.wardName} bed counts as free again.`;
+      this.el.holdsMessage.textContent = `Released ${result.reference}. ${UnitDesk.unitsText(result.units)} of ${result.bloodGroup} ${result.units === 1 ? "is" : "are"} back in stock.`;
     } else {
       this.el.holdsMessage.textContent = result.reason;
     }
@@ -143,7 +126,7 @@ export class HospitalPage {
   }
 
   /**
-   * Draw the date, the board and the holds.
+   * Draw the date, the stock and the holds.
    */
   render() {
     const state = this.getState();
@@ -152,14 +135,14 @@ export class HospitalPage {
     this.el.timeNow.textContent = state.timeNow;
     let free = 0;
     const rows = [];
-    for (const ward of state.wards) {
-      free += ward.freeBeds;
-      if (state.wardShown === "all" || state.wardShown === ward.id) {
-        rows.push(HospitalPage.wardRow(ward));
+    for (const item of state.stock) {
+      free += item.free;
+      if (state.groupShown === "all" || state.groupShown === item.group) {
+        rows.push(BloodPage.stockRow(item));
       }
     }
     this.el.rows.replaceChildren(...rows);
-    this.el.summary.textContent = `${free} free ${free === 1 ? "bed" : "beds"} across ${state.wards.length} wards at ${state.timeNow}.`;
+    this.el.summary.textContent = `${free} units free to hold across ${state.stock.length} groups at ${state.timeNow}.`;
     const items = [];
     for (const hold of state.holds) {
       items.push(this.holdItem(hold));
@@ -169,26 +152,26 @@ export class HospitalPage {
   }
 
   /**
-   * Make one row of the board.
+   * Make one row of the stock table.
    *
-   * :param ward: The ward's availability.
+   * :param item: The group's units.
    * :return: The table row.
    */
-  static wardRow(ward) {
+  static stockRow(item) {
     const row = document.createElement("tr");
-    const name = HospitalPage.cell("th", ward.name);
-    name.setAttribute("scope", "row");
-    const status = HospitalPage.cell("td", "");
+    const group = BloodPage.cell("th", item.group);
+    group.setAttribute("scope", "row");
+    const status = BloodPage.cell("td", "");
     const badge = document.createElement("span");
-    badge.className = ward.freeBeds > 0 ? "badge badge-free" : "badge badge-full";
-    badge.textContent = ward.freeBeds > 0 ? `${ward.freeBeds} free` : "Full";
+    badge.className = item.free > 0 ? (item.free <= 2 ? "level level-low" : "level level-ok") : "level level-out";
+    badge.textContent = item.free > 0 ? (item.free <= 2 ? "Low" : "In stock") : "Out";
     status.append(badge);
     row.append(
-      name,
+      group,
+      BloodPage.cell("td", String(item.free)),
+      BloodPage.cell("td", String(item.held)),
+      BloodPage.cell("td", String(item.onShelf)),
       status,
-      HospitalPage.cell("td", String(ward.heldForReferrals)),
-      HospitalPage.cell("td", String(ward.totalBeds)),
-      HospitalPage.cell("td", ward.note),
     );
     return row;
   }
@@ -216,16 +199,16 @@ export class HospitalPage {
     const item = document.createElement("li");
     item.className = `hold hold-${hold.status}`;
     const title = document.createElement("strong");
-    title.textContent = `${hold.reference} · ${hold.wardName}`;
+    title.textContent = `${hold.reference} · ${UnitDesk.unitsText(hold.units)} ${hold.bloodGroup}`;
     const detail = document.createElement("span");
     const words = {held: `Held until ${hold.heldUntil}`, released: "Released", expired: `Ran out at ${hold.heldUntil}`};
-    detail.textContent = `Case ${hold.caseRef}, ${hold.condition.toLowerCase()}, age ${hold.ageBand}. ${words[hold.status]}.`;
+    detail.textContent = `Case ${hold.caseRef}, for ${hold.forHospital}. ${words[hold.status]}.`;
     item.append(title, detail);
     if (hold.status === "held") {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = "Release bed";
-      button.setAttribute("aria-label", `Release bed ${hold.reference}`);
+      button.textContent = "Release units";
+      button.setAttribute("aria-label", `Release units ${hold.reference}`);
       button.addEventListener("click", this.onRelease.bind(this, hold.reference));
       item.append(button);
     }
@@ -233,10 +216,10 @@ export class HospitalPage {
   }
 
   /**
-   * Filter the board when the visitor picks a ward.
+   * Filter the stock when the visitor picks a group.
    */
   onFilter() {
-    this.showWard(this.el.filter.value);
+    this.showGroup(this.el.filter.value);
   }
 
   /**
@@ -262,11 +245,10 @@ export class HospitalPage {
  * Keeps the one page object.
  */
 export class App {
-  static page = new HospitalPage();
+  static page = new BloodPage();
 }
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", App.page.onStorage.bind(App.page));
-  // Holds run out while the page is open, so redraw each minute.
   setInterval(App.page.render.bind(App.page), 60000);
 }

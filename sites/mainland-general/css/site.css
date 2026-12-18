@@ -1,0 +1,100 @@
+/* Mainland General Hospital: a plain public-hospital page. Slate and Public Sans, from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 15px/1.5 var(--site-font); color: var(--site-ink); background: var(--site-page); }
+h1, h2, h3 { font-family: var(--site-heading-font); color: var(--site-ink); line-height: 1.25; }
+h1 { font-size: 26px; font-weight: 800; margin: 0 0 4px; }
+h2 { font-size: 19px; font-weight: 700; margin: 0 0 6px; }
+h3 { font-size: 15px; font-weight: 700; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+a { color: var(--site-primary); }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--site-primary-line); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+/* Header: white, with a slate rule */
+.site-header { background: var(--site-paper); border-bottom: 6px solid var(--site-primary); }
+.header-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 12px; padding-bottom: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.brand-owner { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--site-text-2); }
+.brand-name { display: block; font-size: 21px; font-weight: 800; color: var(--site-primary); }
+.site-header nav { display: flex; gap: 2px; flex-wrap: wrap; }
+.site-header nav a { color: var(--site-ink); text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: var(--site-radius); }
+.site-header nav a:hover { background: var(--site-primary-tint); }
+
+/* Layout: board left, referral desk right */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; padding-top: 24px; padding-bottom: 24px; }
+.primary { display: grid; gap: 24px; align-content: start; }
+main section, .sidebar { background: var(--site-paper); border: 1px solid var(--site-line); border-radius: var(--site-radius); padding: 20px; }
+#beds { border-top: 4px solid var(--site-primary); }
+.sidebar { align-self: start; border-left: 4px solid var(--site-primary); }
+.assistant { grid-column: 1 / -1; }
+.stamp, .section-note, .aside-note { margin: 0; color: var(--site-text-2); font-size: 14px; }
+
+.toolbar { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; flex-wrap: wrap; }
+.summary { margin: 0 auto 0 0; font-weight: 700; }
+.toolbar label { font-weight: 600; font-size: 14px; }
+select { font: inherit; color: var(--site-ink); background: var(--site-paper); border: 1px solid var(--site-text-2); border-radius: var(--site-radius); padding: 6px 8px; }
+
+/* Board: compact, striped */
+.board { width: 100%; border-collapse: collapse; font-size: 14px; }
+.board th, .board td { text-align: left; padding: 8px 10px; vertical-align: top; }
+.board thead th { background: var(--site-primary); color: #FFFFFF; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.board tbody tr:nth-child(even) { background: var(--site-page); }
+.board tbody th { font-weight: 600; }
+.board td:nth-child(3), .board td:nth-child(4) { font-variant-numeric: tabular-nums; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+.badge::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.badge-free { color: var(--site-primary); }
+.badge-full { color: var(--site-alert); }
+.badge-full::before { background: none; border: 2px solid currentColor; width: 6px; height: 6px; }
+.blood-line { margin: 12px 0 0; font-size: 14px; color: var(--site-text-2); font-variant-numeric: tabular-nums; }
+
+/* Holds */
+.message:empty { display: none; }
+.message { margin: 12px 0 0; padding: 8px 10px; background: var(--site-primary-tint); border-radius: var(--site-radius); }
+.holds { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--site-line); }
+.hold { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--site-line); }
+.hold span { grid-column: 1; color: var(--site-text-2); font-size: 14px; }
+.hold button { grid-column: 2; grid-row: 1 / span 2; }
+.hold-released, .hold-expired { opacity: 0.7; }
+.empty { margin: 12px 0 0; color: var(--site-text-2); }
+button { font: 700 14px var(--site-font); color: #FFFFFF; background: var(--site-primary); border: 1px solid var(--site-primary); border-radius: var(--site-radius); padding: 7px 14px; cursor: pointer; }
+button:hover { background: var(--site-primary-hover); }
+button.secondary { color: var(--site-primary); background: var(--site-paper); }
+button.secondary:hover { background: var(--site-primary-tint); }
+
+/* Referral desk */
+.facts { margin: 8px 0 0; }
+.facts dt { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--site-text-2); margin-top: 10px; }
+.facts dd { margin: 2px 0 0; }
+.desk-notice { margin-top: 18px; padding: 12px; border: 1px solid var(--site-text-2); border-radius: var(--site-radius); background: var(--site-page); }
+.desk-notice p { margin: 0 0 8px; }
+.desk-notice #desk-notice { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; }
+
+/* Footer */
+.site-footer { background: var(--site-primary); color: #FFFFFF; }
+.footer-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 16px; padding-bottom: 16px; font-size: 13px; flex-wrap: wrap; }
+.footer-row p { margin: 0; }
+.speaks-agent { display: inline-block; line-height: 0; }
+
+/* The partner window (shared/hospital/bed-hold-window.js) */
+.window { padding-top: 20px; padding-bottom: 32px; max-width: 720px; }
+.judge-banner { margin: 0 0 18px; padding: 10px 12px; border: 1px dashed var(--site-primary); border-radius: var(--site-radius); background: var(--site-primary-tint); font-size: 14px; }
+.window .intro h1 { font-size: 24px; }
+.kicker { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--site-text-2); }
+.lede { margin: 0; color: var(--site-text-2); }
+.panel { background: var(--site-paper); border: 1px solid var(--site-line); border-radius: var(--site-radius); padding: 18px; margin: 16px 0; }
+.panel .facts { display: grid; grid-template-columns: 170px 1fr; gap: 6px 16px; margin: 0; }
+.panel .facts dt { margin: 0; }
+.answer .actions { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.decline-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.decline-row label { font-weight: 600; }
+.field-error { margin: 0 0 12px; padding: 8px 10px; border-left: 4px solid var(--site-alert); color: var(--site-alert); font-weight: 700; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .board thead { display: none; }
+  .board tr { display: grid; grid-template-columns: 1fr auto; padding: 6px 0; }
+  .board td:nth-child(3), .board td:nth-child(4) { display: none; }
+  .board td:last-child { grid-column: 1 / -1; color: var(--site-text-2); padding-top: 0; }
+  .panel .facts { grid-template-columns: 1fr; }
+}

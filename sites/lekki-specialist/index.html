@@ -1,23 +1,114 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NG">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lekki Specialist Clinic · demo</title>
+  <title>Lekki Specialist Clinic · Beds today (demo)</title>
+  <meta name="description" content="Invented demo clinic: beds today and referrals for Referral Relay.">
+  <link rel="icon" href="./img/crest.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./shared/fonts.css">
   <link rel="stylesheet" href="./shared/demo-notice.css">
   <link rel="stylesheet" href="./css/tokens.css">
-  <style>
-    body { margin: 0; font-family: var(--site-font); color: var(--site-ink); background: var(--site-page); }
-    main { max-width: 640px; margin: 48px auto; padding: 0 24px; }
-    h1 { font-family: var(--site-heading-font); color: var(--site-primary); }
-  </style>
+  <link rel="stylesheet" href="./css/site.css">
+  <link rel="stylesheet" href="./css/assistant.css">
+  <script type="module" src="./shared/hospital/hospital-page.js"></script>
+  <script type="module" src="./site.js"></script>
 </head>
 <body>
   <p class="demo-notice" role="note"><strong>Demo</strong> with invented hospitals and data. Not for real emergencies.</p>
-  <main>
-    <h1>Lekki Specialist Clinic</h1>
-    <p>This site is being built. Its pages and its agent arrive in Phases 2 and 3.</p>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./">
+        <img src="./img/crest.svg" alt="" width="36" height="36">
+        <span class="brand-name">Lekki Specialist Clinic</span>
+      </a>
+      <nav aria-label="On this page">
+        <a href="#beds">Beds today</a>
+        <a href="#holds">Holds</a>
+        <a href="#referral-desk">For referrers</a>
+        <a href="#assistant" class="nav-cta">Ask us</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <p class="hero-kicker">Private specialist care · Lekki · invented for this demo</p>
+      <h1 id="beds-heading">Beds today</h1>
+      <p class="hero-lede"><time id="today"></time> · updated <span id="time-now"></span></p>
+      <p id="bed-summary" class="hero-summary"></p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section id="beds" aria-labelledby="beds-heading">
+      <div class="filter">
+        <label for="ward-filter">Show</label>
+        <select id="ward-filter"></select>
+      </div>
+      <table class="board">
+        <caption class="visually-hidden">Beds by unit</caption>
+        <thead>
+          <tr>
+            <th scope="col">Unit</th>
+            <th scope="col">Free now</th>
+            <th scope="col">Held for referrals</th>
+            <th scope="col">Beds</th>
+            <th scope="col">About</th>
+          </tr>
+        </thead>
+        <tbody id="bed-rows"></tbody>
+      </table>
+      <p class="blood-line">Blood on hand: <span id="blood-on-hand"></span></p>
+    </section>
+
+    <div class="two-up">
+      <section id="holds" aria-labelledby="holds-heading">
+        <h2 id="holds-heading">Held for referrals</h2>
+        <p class="section-note">Holds accepted in this browser. Each lasts 45 minutes.</p>
+        <p id="holds-message" class="message" role="status"></p>
+        <ul id="holds-list" class="holds"></ul>
+        <p id="holds-empty" class="empty">Nothing held right now.</p>
+      </section>
+
+      <section id="referral-desk" aria-labelledby="desk-heading">
+        <h2 id="desk-heading">For referring clinics</h2>
+        <dl class="facts">
+          <dt>Hours</dt>
+          <dd id="desk-hours"></dd>
+          <dt>How requests arrive</dt>
+          <dd id="desk-how"></dd>
+          <dt>Holds</dt>
+          <dd id="desk-holds"></dd>
+          <dt>What a request carries</dt>
+          <dd id="desk-privacy"></dd>
+        </dl>
+      </section>
+    </div>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Lekki Specialist Clinic</h2>
+      <p>The assistant reads today's beds, shows one unit, and releases a held bed once you confirm.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p>Lekki Specialist Clinic is invented for the Referral Relay demo. It has no address, phone line or patients.</p>
+      <a class="speaks-agent" href="./agent-manifest.json" title="This site's agent manifest">
+        <img src="./img/speaks-agent.svg" alt="Speaks agent: read this site's agent manifest" width="88" height="31">
+      </a>
+    </div>
+  </footer>
 </body>
 </html>

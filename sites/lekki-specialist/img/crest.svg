@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" role="img" aria-label="Lekki Specialist Clinic mark">
+  <circle cx="18" cy="18" r="18" fill="#A4511E"/>
+  <path d="M18 8 C24 12 26 18 18 28 C10 18 12 12 18 8 Z" fill="#FFFFFF"/>
+  <path d="M18 12 V25" stroke="#A4511E" stroke-width="1.6"/>
+</svg>

@@ -95,3 +95,4 @@ button.secondary:hover { background: var(--site-primary-tint); }
   .hold { grid-template-columns: 1fr; }
   .hold button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
 }
+.blood-line { margin: 0 0 12px; color: var(--site-text-2); font-variant-numeric: tabular-nums; }

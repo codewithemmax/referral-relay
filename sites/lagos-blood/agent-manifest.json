@@ -1,0 +1,82 @@
+{
+  "brand": "Lagos Blood Service Assistant",
+  "networks": [
+    {
+      "name": "lagos_blood",
+      "front_man": "lagos_blood_desk",
+      "hocon": "./lagos_blood.network.json",
+      "description": "Ask Lagos Blood Service which blood groups are in stock, and ask it to hold units for a referred case.",
+      "tags": [
+        "agentified-website",
+        "blood-bank",
+        "referral-relay-demo"
+      ],
+      "sample_queries": [
+        "Is O negative blood in stock right now?",
+        "How many units of A+ are free to hold?",
+        "Show only O+ on the stock table.",
+        "Release hold LBS-U-3310.",
+        "Hold 2 units of O+ for case RR-0412, for Ikoyi Teaching Hospital, needed in 40 minutes.",
+        "Can you tell me if the patient's insurance covers a transfusion?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no partner sites. Shares its stock and unit holds only with the Referral Relay clinic."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lagos_blood",
+    "front_man": "lagos_blood_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#9E1B24"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lagos_blood",
+        "front_man": "lagos_blood_desk",
+        "aliases": [
+          "lagos_blood",
+          "lagos_blood_desk"
+        ],
+        "url": "lagos_blood"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_stock",
+      "show_group",
+      "release_units",
+      "hold_units"
+    ]
+  }
+}

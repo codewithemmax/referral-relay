@@ -1,0 +1,75 @@
+/* Harbour Health Cover: a friendly insurer's page. Ochre, Red Hat Display and Red Hat Text, rounded cards, from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 16px/1.55 var(--site-font); color: var(--site-ink); background: var(--site-page); }
+h1, h2, h3 { font-family: var(--site-heading-font); line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: 40px; font-weight: 800; margin: 0 0 12px; }
+h2 { font-size: 26px; font-weight: 700; margin: 0 0 14px; }
+h3 { font-size: 20px; font-weight: 700; margin: 0 0 6px; color: var(--site-primary); }
+a { color: var(--site-primary); }
+a:focus-visible, button:focus-visible, select:focus-visible, .check-result:focus-visible { outline: 3px solid var(--site-primary-line); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* Header */
+.site-header { background: var(--site-paper); border-bottom: 1px solid var(--site-line); }
+.header-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--site-ink); text-decoration: none; }
+.brand-name { font: 800 21px var(--site-heading-font); letter-spacing: -0.01em; }
+.site-header nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.site-header nav a { color: var(--site-ink); text-decoration: none; font-weight: 500; padding: 8px 14px; border-radius: 999px; }
+.site-header nav a:hover { background: var(--site-primary-tint); color: var(--site-primary); }
+
+/* Hero with the check form */
+.hero { background: var(--site-primary-tint); border-bottom: 1px solid var(--site-primary-line); }
+.hero-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-top: 44px; padding-bottom: 44px; }
+.eyebrow { margin: 0 0 8px; font: 700 13px var(--site-heading-font); text-transform: uppercase; letter-spacing: 0.12em; color: var(--site-primary); }
+.hero-text p { margin: 0 0 12px; max-width: 52ch; }
+.stamp { color: var(--site-text-2); font-size: 14px; }
+.check-card { display: grid; gap: 6px; background: var(--site-paper); border-radius: 16px; padding: 24px; box-shadow: 0 1px 2px rgba(34, 27, 15, 0.08), 0 8px 24px rgba(34, 27, 15, 0.08); }
+.check-card label { font-weight: 600; font-size: 14px; margin-top: 6px; }
+select { font: inherit; color: var(--site-ink); background: var(--site-paper); border: 1px solid var(--site-primary-line); border-radius: var(--site-radius); padding: 9px 10px; }
+button { font: 700 15px var(--site-heading-font); color: #FFFFFF; background: var(--site-primary); border: 0; border-radius: 999px; padding: 11px 22px; cursor: pointer; }
+button:hover { background: var(--site-primary-hover); }
+.check-card button { margin-top: 12px; justify-self: start; }
+.check-result:empty { display: none; }
+.check-result { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--site-radius); background: var(--site-page); border-left: 4px solid var(--site-text-2); }
+.cover-covered { border-left-color: var(--site-primary); background: var(--site-primary-tint); }
+.cover-emergency_only { border-left-color: var(--site-primary-line); }
+.cover-not_covered, .cover-error { border-left-color: var(--site-alert); }
+
+/* Content */
+.content { display: grid; gap: 44px; padding-top: 44px; padding-bottom: 44px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.section-head h2 { margin: 0; }
+.filter { display: flex; align-items: center; gap: 8px; }
+.filter label { font-weight: 600; }
+.plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.plan { background: var(--site-paper); border: 1px solid var(--site-line); border-radius: 16px; padding: 22px; border-top: 6px solid var(--site-primary); }
+.plan-summary { margin: 0 0 14px; color: var(--site-text-2); }
+.plan-facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 15px; }
+.plan-facts dt { font-weight: 600; color: var(--site-text-2); }
+.plan-facts dd { margin: 0; }
+.table-scroll { overflow-x: auto; background: var(--site-paper); border: 1px solid var(--site-line); border-radius: 16px; }
+.matrix { width: 100%; border-collapse: collapse; font-size: 15px; }
+.matrix th, .matrix td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--site-line); }
+.matrix thead th { font: 700 14px var(--site-heading-font); color: var(--site-text-2); }
+.matrix tbody tr:last-child th, .matrix tbody tr:last-child td { border-bottom: 0; }
+.matrix tbody th { font-weight: 600; }
+.matrix .yes { color: var(--site-primary); font-weight: 700; }
+.matrix .no { color: var(--site-text-2); }
+.desk { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.desk div { background: var(--site-paper); border: 1px solid var(--site-line); border-radius: 12px; padding: 16px 18px; }
+.desk dt { font: 700 15px var(--site-heading-font); color: var(--site-primary); margin-bottom: 4px; }
+.desk dd { margin: 0; }
+.assistant { background: var(--site-paper); border: 1px solid var(--site-line); border-radius: 16px; padding: 24px; }
+
+/* Footer */
+.site-footer { background: var(--site-ink); color: #FFFFFF; }
+.footer-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 18px; padding-bottom: 18px; font-size: 14px; flex-wrap: wrap; }
+.footer-row p { margin: 0; }
+.speaks-agent { display: inline-block; line-height: 0; }
+
+@media (max-width: 860px) {
+  .hero-row { grid-template-columns: 1fr; gap: 24px; padding-top: 28px; padding-bottom: 28px; }
+  h1 { font-size: 32px; }
+}

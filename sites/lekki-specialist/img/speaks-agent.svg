@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 31" width="88" height="31" role="img" aria-label="Speaks agent">
+  <rect width="88" height="31" rx="6" fill="#A4511E"/>
+  <circle cx="15.5" cy="15.5" r="11" fill="#FFFFFF"/>
+  <path d="M15.5 8.5 C19.5 11 21 15 15.5 22.5 C10 15 11.5 11 15.5 8.5 Z" fill="#A4511E"/>
+  <text x="57" y="13" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="7.5" letter-spacing="0.6" fill="#F6E7DC">SPEAKS</text>
+  <text x="57" y="24" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.6" fill="#FFFFFF">AGENT</text>
+</svg>

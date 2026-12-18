@@ -1,0 +1,81 @@
+{
+  "brand": "Harbour Health Cover Assistant",
+  "networks": [
+    {
+      "name": "harbour_health",
+      "front_man": "harbour_cover_desk",
+      "hocon": "./harbour_health.network.json",
+      "description": "Ask Harbour Health Cover which care its plans cover at which hospitals, and on what terms.",
+      "tags": [
+        "agentified-website",
+        "insurer",
+        "referral-relay-demo"
+      ],
+      "sample_queries": [
+        "Which plans cover maternity care?",
+        "Does Harbour Maternity Plus cover a maternity admission at Ikoyi Teaching Hospital?",
+        "Show only the Harbour Family plan.",
+        "Is a blood transfusion covered under Harbour Basic at Mainland General Hospital?",
+        "Which care needs pre-authorisation?",
+        "Can you tell me if my membership is still active?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no partner sites. Shares its plans and cover checks, which only read, with the Referral Relay clinic."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "harbour_health",
+    "front_man": "harbour_cover_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#8A5A00"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "harbour_health",
+        "front_man": "harbour_cover_desk",
+        "aliases": [
+          "harbour_health",
+          "harbour_cover_desk"
+        ],
+        "url": "harbour_health"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_plans",
+      "show_plan",
+      "check_cover"
+    ]
+  }
+}

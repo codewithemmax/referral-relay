@@ -1,98 +1,12 @@
-// The hospital's bed rules: what is free, holding a bed for a referral, and releasing it.
-// The page, its actions, the shared read and the partner window all use this one class.
-// It touches no page, so the bridge frame and the partner window can load it.
-import { HospitalData } from "./hospital-data.js";
+// A hospital's bed rules: what is free, holding a bed for a referral, and releasing it.
+// Shared by every hospital site (copied in by scripts/sync-shared.ts). Each site gives its
+// own data, js/hospital-data.js. The page, its actions, the shared read and the partner
+// window all use this one class. It touches no page, so the bridge frame and the partner
+// window can load it.
+import { DeskTime, HoldStore } from "../desk/hold-store.js";
 
-/**
- * Keeps the holds this browser knows about. In a browser they live in localStorage on
- * this site's origin, so the page and the partner window share them. Under Node, and
- * where storage is blocked, they live in memory for the life of the process.
- */
-export class HoldStore {
-  /**
-   * The holds kept in memory, by storage key, when localStorage cannot be used.
-   */
-  static memory = new Map();
-
-  /**
-   * Create a store for one hospital.
-   *
-   * :param key: The storage key, such as "IKT-holds-v1".
-   */
-  constructor(key) {
-    this.key = key;
-  }
-
-  /**
-   * Give localStorage when this browser lets the site use it.
-   *
-   * :return: The storage, or null.
-   */
-  static storage() {
-    try {
-      const storage = globalThis.localStorage;
-      if (storage && typeof storage.getItem === "function") {
-        return storage;
-      }
-    } catch {
-      // A browser that blocks storage throws on access.
-    }
-    return null;
-  }
-
-  /**
-   * Read the saved holds and the next reference number.
-   *
-   * :return: An object with holds (a list) and next (a number).
-   */
-  load() {
-    const storage = HoldStore.storage();
-    let text = null;
-    if (storage) {
-      try {
-        text = storage.getItem(this.key);
-      } catch {
-        text = null;
-      }
-    } else {
-      text = HoldStore.memory.get(this.key) || null;
-    }
-    if (!text) {
-      return {holds: [], next: 4821};
-    }
-    try {
-      const saved = JSON.parse(text);
-      return {
-        holds: Array.isArray(saved.holds) ? saved.holds : [],
-        next: Number.isInteger(saved.next) ? saved.next : 4821,
-      };
-    } catch {
-      return {holds: [], next: 4821};
-    }
-  }
-
-  /**
-   * Save the holds and the next reference number.
-   *
-   * :param data: An object with holds and next.
-   */
-  save(data) {
-    const text = JSON.stringify(data);
-    const storage = HoldStore.storage();
-    if (storage) {
-      storage.setItem(this.key, text);
-    } else {
-      HoldStore.memory.set(this.key, text);
-    }
-  }
-
-  /**
-   * Forget every hold. Tests call it between cases.
-   */
-  clear() {
-    this.save({holds: [], next: 4821});
-  }
-}
+// The tests and the page import the store from here.
+export { HoldStore };
 
 /**
  * The hospital's bed rules.
@@ -104,13 +18,27 @@ export class BedDesk {
   static clock = Date.now;
 
   /**
+   * The blood groups a referral may name.
+   */
+  static BLOOD_GROUPS = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+
+  /**
    * Create a desk on this browser's saved holds.
    *
-   * :param data: The hospital's data class.
+   * :param data: The hospital's data class, from its js/hospital-data.js.
    */
-  constructor(data = HospitalData) {
+  constructor(data) {
     this.data = data;
-    this.store = new HoldStore(`${data.CODE}-holds-v1`);
+    this.store = new HoldStore(`${data.CODE}-holds-v1`, data.FIRST_REFERENCE);
+  }
+
+  /**
+   * Give the units of blood on hand for each group.
+   *
+   * :return: A copy of the hospital's stock, by group.
+   */
+  bloodOnHand() {
+    return {...this.data.BLOOD_ON_HAND};
   }
 
   /**
@@ -129,44 +57,17 @@ export class BedDesk {
    * :return: The time of day.
    */
   timeOfDay(ms) {
-    return new Intl.DateTimeFormat("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      timeZone: this.data.TIME_ZONE,
-    }).format(new Date(ms));
+    return DeskTime.timeOfDay(ms, this.data.TIME_ZONE);
   }
 
   /**
-   * Give today's date in the hospital's time zone, as the actions take it and with its
-   * weekday.
+   * Give a date in the hospital's time zone, as the actions take it and with its weekday.
    *
    * :param ms: The time in milliseconds.
    * :return: An object with iso, such as "2026-12-18", and text, such as "Fri, 18 Dec 2026".
    */
   dateOf(ms) {
-    const date = new Date(ms);
-    const parts = {};
-    const format = new Intl.DateTimeFormat("en-GB", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      timeZone: this.data.TIME_ZONE,
-    });
-    for (const part of format.formatToParts(date)) {
-      parts[part.type] = part.value;
-    }
-    const text = new Intl.DateTimeFormat("en-GB", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: this.data.TIME_ZONE,
-    }).format(date);
-    return {
-      iso: `${parts.year}-${parts.month}-${parts.day}`,
-      text: text.replace(/^(\w+) /, "$1, "),
-    };
+    return DeskTime.dateOf(ms, this.data.TIME_ZONE);
   }
 
   /**
@@ -254,8 +155,8 @@ export class BedDesk {
   /**
    * Check a referral's request for a bed, changing nothing.
    *
-   * :param request: The ward, condition, ageBand, arrivalMinutes, caseRef and, for an
-   *   obstetric ward, gestationWeeks.
+   * :param request: The ward, condition, ageBand, arrivalMinutes, caseRef, for an
+   *   obstetric ward gestationWeeks, and optionally the bloodGroup the patient may need.
    * :return: {ok: true, ward} or {ok: false, reason, field}.
    */
   checkHold(request) {
@@ -290,6 +191,14 @@ export class BedDesk {
     if (request.arrivalMinutes > this.data.MAX_ARRIVAL_MINUTES) {
       return BedDesk.refuse(`We hold a bed only for a patient arriving within ${this.data.MAX_ARRIVAL_MINUTES} minutes.`, "arrivalMinutes");
     }
+    if (request.bloodGroup !== undefined) {
+      if (!BedDesk.BLOOD_GROUPS.includes(request.bloodGroup)) {
+        return BedDesk.refuse(`This hospital does not know the blood group ${request.bloodGroup}.`, "bloodGroup");
+      }
+      if (!this.data.BLOOD_ON_HAND[request.bloodGroup]) {
+        return BedDesk.refuse(`${this.data.NAME} has no ${request.bloodGroup} blood on hand, so it cannot take a patient who may need it.`, "bloodGroup");
+      }
+    }
     for (const hold of this.holds()) {
       if (hold.caseRef === caseRef && hold.status === "held") {
         return BedDesk.refuse(`Case ${caseRef} already holds bed ${hold.reference} here until ${hold.heldUntilTime}.`, "caseRef");
@@ -323,6 +232,7 @@ export class BedDesk {
       conditionName: this.conditionName(request.condition),
       ageBand: request.ageBand,
       gestationWeeks: check.ward.minGestationWeeks ? request.gestationWeeks : null,
+      bloodGroup: request.bloodGroup ?? null,
       arrivalMinutes: request.arrivalMinutes,
       askFor: check.ward.askFor,
       heldAt: new Date(now).toISOString(),

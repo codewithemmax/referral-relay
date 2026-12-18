@@ -1,4 +1,4 @@
-/* Assistant layout, from the skill's templates/assistant.css, with Ikoyi Teaching's palette. */
+/* Assistant layout, from the skill's templates/assistant.css, with this site's palette (css/tokens.css). */
 .assistant h2 { margin-bottom: 4px; }
 .assistant-note { color: var(--site-text-2); font-size: 14px; }
 

@@ -1,23 +1,122 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NG">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Harbour Health Cover · demo</title>
+  <title>Harbour Health Cover · Plans and cover (demo)</title>
+  <meta name="description" content="Invented demo health insurer: plans and cover checks for Referral Relay.">
+  <link rel="icon" href="./img/crest.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./shared/fonts.css">
   <link rel="stylesheet" href="./shared/demo-notice.css">
   <link rel="stylesheet" href="./css/tokens.css">
-  <style>
-    body { margin: 0; font-family: var(--site-font); color: var(--site-ink); background: var(--site-page); }
-    main { max-width: 640px; margin: 48px auto; padding: 0 24px; }
-    h1 { font-family: var(--site-heading-font); color: var(--site-primary); }
-  </style>
+  <link rel="stylesheet" href="./css/site.css">
+  <link rel="stylesheet" href="./css/assistant.css">
+  <script type="module" src="./js/cover-page.js"></script>
+  <script type="module" src="./site.js"></script>
 </head>
 <body>
   <p class="demo-notice" role="note"><strong>Demo</strong> with invented hospitals and data. Not for real emergencies.</p>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./">
+        <img src="./img/crest.svg" alt="" width="38" height="38">
+        <span class="brand-name">Harbour Health Cover</span>
+      </a>
+      <nav aria-label="On this page">
+        <a href="#check">Check cover</a>
+        <a href="#plans">Plans</a>
+        <a href="#cover-desk">Cover desk</a>
+        <a href="#assistant">Assistant</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <h1>Harbour Health Cover</h1>
-    <p>This site is being built. Its pages and its agent arrive in Phase 3.</p>
+    <section id="check" class="hero" aria-labelledby="check-heading">
+      <div class="wrap hero-row">
+        <div class="hero-text">
+          <p class="eyebrow">For hospitals and clinics</p>
+          <h1 id="check-heading">Is this care covered?</h1>
+          <p>Pick the plan, the hospital and the kind of care. The answer gives the co-payment, the yearly limit and any pre-authorisation. No member number, no patient details.</p>
+          <p class="stamp">Plans as of <span id="time-now"></span>, <time id="today"></time>.</p>
+        </div>
+        <form id="check-form" class="check-card">
+          <label for="check-plan">Plan</label>
+          <select id="check-plan"></select>
+          <label for="check-hospital">Hospital</label>
+          <select id="check-hospital"></select>
+          <label for="check-care">Kind of care</label>
+          <select id="check-care"></select>
+          <button type="submit">Check cover</button>
+          <p id="check-result" class="check-result" role="status" tabindex="-1"></p>
+        </form>
+      </div>
+    </section>
+
+    <div class="wrap content">
+      <section id="plans" aria-labelledby="plans-heading">
+        <div class="section-head">
+          <h2 id="plans-heading">Our plans</h2>
+          <div class="filter">
+            <label for="plan-filter">Show</label>
+            <select id="plan-filter"></select>
+          </div>
+        </div>
+        <ul id="plan-cards" class="plans"></ul>
+      </section>
+
+      <section id="cover-table" aria-labelledby="table-heading">
+        <h2 id="table-heading">What each plan covers</h2>
+        <div class="table-scroll">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th scope="col">Care</th>
+                <th scope="col">Harbour Basic</th>
+                <th scope="col">Harbour Family</th>
+                <th scope="col">Harbour Maternity Plus</th>
+              </tr>
+            </thead>
+            <tbody id="cover-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="cover-desk" aria-labelledby="desk-heading">
+        <h2 id="desk-heading">Cover desk</h2>
+        <dl class="desk">
+          <div><dt>Hours</dt><dd id="desk-hours"></dd></div>
+          <div><dt>How checks arrive</dt><dd id="desk-how"></dd></div>
+          <div><dt>Pre-authorisation</dt><dd id="desk-preauth"></dd></div>
+          <div><dt>Emergencies</dt><dd id="desk-emergency"></dd></div>
+          <div><dt>What a check carries</dt><dd id="desk-privacy"></dd></div>
+        </dl>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Harbour Health Cover</h2>
+        <p>The assistant reads the plans, shows one plan, and checks what a plan covers at a hospital.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p>Harbour Health Cover is invented for the Referral Relay demo. It has no members, prices or claims.</p>
+      <a class="speaks-agent" href="./agent-manifest.json" title="This site's agent manifest">
+        <img src="./img/speaks-agent.svg" alt="Speaks agent: read this site's agent manifest" width="88" height="31">
+      </a>
+    </div>
+  </footer>
 </body>
 </html>
