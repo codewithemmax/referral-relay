@@ -28,7 +28,7 @@ share saved keys. So in production each site is its own Cloudflare Pages project
 the clinic has `127.0.0.1` to itself, since that is where a visitor saves a key: the
 runtime mirrors local keys into a cookie per host name.
 
-Build status: Phase 6. All six sites work on this computer: the clinic's agent asks the
+Build status: Phase 7. All six sites work on this computer: the clinic's agent asks the
 partners through their own networks, in demo mode or with your own key. The demo extras
 are in: the walkthrough, the Judge view, the five demo states, the agent card, the
 network directory, and traces and cost in the ledger.
@@ -94,7 +94,7 @@ change:
 bun run network
 ```
 
-That writes the partners' `localhost` URLs. Before deploying, Phase 7 runs:
+That writes the partners' `localhost` URLs. `bun run deploy` runs the live build for you:
 
 ```bash
 bun run network --live
@@ -203,16 +203,50 @@ docs/checkpoint.md      the skill's design checkpoint and where the brief and sp
 
 ## Deploy
 
-Deployment comes in Phase 7: six Cloudflare Pages projects, each with
-`sites/<id>` as its output folder and no build command, plus the headers from "Static
-hosting" in the skill's `references/bundle_and_hosting.md`. Then:
+Each site is its own Cloudflare Pages project, deployed with Cloudflare's `wrangler`
+(run through `bunx`, so nothing is added to the project):
+
+| Site | Pages project | Live URL |
+|---|---|---|
+| Referral Relay | `referral-relay` | https://referral-relay.pages.dev/ |
+| Ikoyi Teaching Hospital | `rr-ikoyi-teaching` | https://rr-ikoyi-teaching.pages.dev/ |
+| Mainland General Hospital | `rr-mainland-general` | https://rr-mainland-general.pages.dev/ |
+| Lekki Specialist Clinic | `rr-lekki-specialist` | https://rr-lekki-specialist.pages.dev/ |
+| Lagos Blood Service | `rr-lagos-blood` | https://rr-lagos-blood.pages.dev/ |
+| Harbour Health Cover | `rr-harbour-health` | https://rr-harbour-health.pages.dev/ |
+
+Log in to Cloudflare once:
 
 ```bash
-node vendor/agentic-web/conformance/check_site.mjs https://referral-relay.pages.dev/
+bunx wrangler@4 login
 ```
 
-Run that from the repo root with Node 22. The final URLs are confirmed when the projects
-are created.
+Or, instead of logging in, set `CLOUDFLARE_API_TOKEN` in your shell to a token with
+**Cloudflare Pages: Edit**. Never put the token in a file in this repo.
+
+Check what would be uploaded, without deploying:
+
+```bash
+bun run deploy --dry-run
+```
+
+Deploy all six:
+
+```bash
+bun run deploy
+```
+
+The script builds the clinic's network with the partners' `pages.dev` URLs, copies each
+site to `.wrangler/stage/` without its tests, creates any missing Pages project, uploads
+it, and then builds the network again for this computer, so the repo is unchanged. It
+stops if Cloudflare gives a project a different address (a `pages.dev` name someone else
+has taken). To deploy only some sites, name them: `bun run deploy ikoyi-teaching`.
+
+Then run the challenge's check on the live clinic (Node 22):
+
+```bash
+bun run check:live
+```
 
 ## Keys
 

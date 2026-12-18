@@ -10,6 +10,8 @@
     "dev": "bun scripts/dev.ts",
     "check": "bun scripts/sync-shared.ts --check && bun scripts/secret-scan.ts && bun scripts/skill-checks.ts",
     "ci": "bun test && bun run check",
-    "network": "bun scripts/clinic-network.ts"
+    "network": "bun scripts/clinic-network.ts",
+    "deploy": "bun scripts/deploy.ts",
+    "check:live": "node vendor/agentic-web/conformance/check_site.mjs https://referral-relay.pages.dev/"
   }
 }
