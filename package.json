@@ -9,6 +9,7 @@
     "fonts": "bun scripts/fetch-fonts.ts",
     "dev": "bun scripts/dev.ts",
     "check": "bun scripts/sync-shared.ts --check && bun scripts/secret-scan.ts && bun scripts/skill-checks.ts",
-    "ci": "bun test && bun run check"
+    "ci": "bun test && bun run check",
+    "network": "bun scripts/clinic-network.ts"
   }
 }

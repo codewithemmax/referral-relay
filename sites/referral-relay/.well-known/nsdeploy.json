@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "referral_relay",
+      "front_man": "relay_desk",
+      "aliases": [
+        "referral_relay",
+        "relay_desk"
+      ],
+      "url": "referral_relay"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

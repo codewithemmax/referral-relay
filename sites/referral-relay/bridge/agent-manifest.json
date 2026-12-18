@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "referral_relay"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
