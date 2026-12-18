@@ -1,1 +1,143 @@
-# referral-relay
+# Referral Relay
+
+> **Demo with invented hospitals and data. Not for real emergencies.**
+
+Referral Relay is an entry for the
+[Open Agentic Web Challenge](https://github.com/cognizant-ai-labs/agentic-web). A
+front-desk nurse at a small Lagos clinic needs a hospital bed for a patient within 30
+minutes. Instead of phoning hospitals one by one, the clinic's agent asks several at once,
+then holds blood and checks insurance cover once a hospital accepts. Every request goes
+through a consent card. The patient's identity stays at the clinic until one hospital is
+confirmed. Every reply shows up live on a "departure board for beds".
+
+The repo holds six open agentic websites. Each one has its own `agent-manifest.json`,
+its own network and its own origin:
+
+| Site | Folder | Role | Local URL |
+|---|---|---|---|
+| Referral Relay, Ajegunle Community Clinic | `sites/referral-relay/` | The clinic (main entry) | http://127.0.0.1:8080/ |
+| Ikoyi Teaching Hospital | `sites/ikoyi-teaching/` | Hospital A | http://localhost:8081/ |
+| Mainland General Hospital | `sites/mainland-general/` | Hospital B | http://localhost:8082/ |
+| Lekki Specialist Clinic | `sites/lekki-specialist/` | Hospital C | http://localhost:8083/ |
+| Lagos Blood Service | `sites/lagos-blood/` | Blood bank | http://localhost:8084/ |
+| Harbour Health Cover | `sites/harbour-health/` | Insurer | http://localhost:8085/ |
+
+**Why six origins and not six folders on one site.** The challenge's runtime shows the
+visitor a consent card only when a partner is on another origin. Pages on one origin also
+share saved keys. So in production each site is its own Cloudflare Pages project. Locally,
+the clinic has `127.0.0.1` to itself, since that is where a visitor saves a key: the
+runtime mirrors local keys into a cookie per host name.
+
+Build status: Phase 1 (scaffold). The sites are placeholder pages for now.
+
+## What you need
+
+- [bun](https://bun.sh) 1.4 or newer, for everything you run yourself.
+- **Node.js 22 or newer.** The challenge's own scripts need it, and we run them unchanged:
+  `build_network.mjs`, `serve_site.mjs` (the dev server), `check_partner.mjs`, the
+  skill's tests (`node --test`) and `conformance/check_site.mjs`. bun calls Node for
+  these; you never run npm.
+- git.
+- Chrome or Chromium, only for `check_site.mjs`'s page check.
+
+The project has no npm dependencies, no framework and no Docker.
+
+## Run it
+
+```bash
+bun run setup
+```
+
+This fetches the challenge repo at the commit pinned in `agentic-web.lock` into
+`vendor/agentic-web/`, which is not committed. The sites use its runtime, templates and
+scripts from there unchanged.
+
+```bash
+bun run dev
+```
+
+This serves all six sites with the skill's server, which sends the CORS headers that
+partner sites need. To serve only some of them, name them:
+
+```bash
+bun run dev referral-relay ikoyi-teaching
+```
+
+## Test
+
+```bash
+bun test
+```
+
+Runs our own tests in `tests/`: no green, teal or purple, gradients, glass blur or emoji
+in any site; the demo notice first on every page; each site's shared assets up to date;
+the site config.
+
+```bash
+bun run check
+```
+
+Runs these checks:
+
+- each site's copy of the shared assets is up to date;
+- a secret scan over every file, using the challenge's own key patterns from
+  `conformance/secret_scan.mjs`, which refuses `.env` and `.dev.vars` files;
+- for each site that has a network: its `runtime/` is an unchanged copy of the skill's,
+  `build_network.mjs --check` passes, and its skill tests pass with `node --test`.
+
+```bash
+bun run ci
+```
+
+Runs both, as CI does (`.github/workflows/ci.yml`, on every push to `main` and every pull
+request).
+
+## Edit shared assets
+
+`shared/` is the source for what every site carries: the demo notice style
+(`demo-notice.css`) and the self-hosted fonts (`fonts/`, from `@fontsource`, each with
+its OFL licence). Each site deploys alone, so it holds its own copy in
+`sites/<id>/shared/`. After you change `shared/` or the fonts in `sites.config.ts`, run:
+
+```bash
+bun run sync
+```
+
+and commit the result. `bun test` fails while a copy is stale. To fetch the fonts again:
+
+```bash
+bun run fonts
+```
+
+## Layout
+
+```text
+sites.config.ts         the six sites: names, networks, fonts, local ports, Pages projects
+sites/<id>/             one deployable static site per folder
+  index.html            its pages (placeholders until Phases 2 to 4)
+  css/tokens.css        its design tokens as CSS variables
+  shared/               copied from shared/ by `bun run sync`; do not edit
+shared/                 demo notice style and fonts, the source for every site
+scripts/                bun scripts: setup, sync, fonts, dev, secret scan, skill checks
+tests/                  bun tests
+agentic-web.lock        the challenge repo commit we build against
+docs/checkpoint.md      the skill's design checkpoint and where the brief and spec differ
+```
+
+## Deploy
+
+Deployment comes in Phase 7: six Cloudflare Pages projects, each with
+`sites/<id>` as its output folder and no build command, plus the headers from "Static
+hosting" in the skill's `references/bundle_and_hosting.md`. Then:
+
+```bash
+node vendor/agentic-web/conformance/check_site.mjs https://referral-relay.pages.dev/
+```
+
+Run that from the repo root with Node 22. The final URLs are confirmed when the projects
+are created.
+
+## Keys
+
+A visitor's key goes from their browser straight to the model provider they choose. It
+never reaches any server of ours. Never commit a key: CI fails on one.

@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # bun runs our scripts and tests.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # The challenge's scripts (build_network.mjs, the skill tests, check_site.mjs) need Node 22+.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch the challenge repo at the pinned commit
+        run: bun run setup
+
+      - name: Our tests (colours, demo notice, shared assets, config)
+        run: bun test
+
+      - name: Shared assets in sync, secret scan, skill checks (build_network.mjs --check and each site's node tests)
+        run: bun run check
