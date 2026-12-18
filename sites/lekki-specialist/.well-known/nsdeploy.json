@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lekki_specialist",
+      "front_man": "lekki_desk",
+      "aliases": [
+        "lekki_specialist",
+        "lekki_desk"
+      ],
+      "url": "lekki_specialist"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "brand": "Lekki Specialist Clinic Assistant",
+  "networks": [
+    {
+      "name": "lekki_specialist",
+      "front_man": "lekki_desk",
+      "hocon": "./lekki_specialist.network.json",
+      "description": "Ask Lekki Specialist Clinic which wards have a free bed, and ask it to hold one for a referral.",
+      "tags": [
+        "agentified-website",
+        "hospital",
+        "referral-relay-demo"
+      ],
+      "sample_queries": [
+        "Is a maternity bed free right now?",
+        "Which wards take a child with severe malaria, and how many beds are free?",
+        "Show only the paediatric ward on the board.",
+        "Release bed hold LSC-H-6130.",
+        "Hold a maternity suite bed for case RR-0412: severe pre-eclampsia, 34 weeks, age 25 to 34, arriving in 25 minutes.",
+        "Can you send an ambulance to the clinic?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no partner sites. Shares its bed board and bed holds only with the Referral Relay clinic."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lekki_specialist",
+    "front_man": "lekki_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#A4511E"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lekki_specialist",
+        "front_man": "lekki_desk",
+        "aliases": [
+          "lekki_specialist",
+          "lekki_desk"
+        ],
+        "url": "lekki_specialist"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_bed_availability",
+      "show_ward",
+      "release_hold",
+      "request_bed_hold"
+    ]
+  }
+}

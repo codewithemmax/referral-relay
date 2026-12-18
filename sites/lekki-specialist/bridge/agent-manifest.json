@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "lekki_specialist"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
