@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "ikoyi_teaching",
+      "front_man": "ikoyi_desk",
+      "aliases": [
+        "ikoyi_teaching",
+        "ikoyi_desk"
+      ],
+      "url": "ikoyi_teaching"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
