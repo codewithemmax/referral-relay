@@ -14,7 +14,8 @@ import { StubElement } from "./stub_element.mjs";
 import { StubOption } from "./stub_option.mjs";
 import { ScriptedModel } from "./scripted_model.mjs";
 
-const NETWORK_NAME = "ikoyi_teaching";
+// The same file tests every hospital site, so the network's name comes from its manifest.
+const NETWORK_NAME = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8")).networks[0].name;
 const READ_ACTION = "get_bed_availability";
 const WRITE_ACTION = "show_ward";
 const IRREVERSIBLE_ACTION = "release_hold";
@@ -27,7 +28,7 @@ const CALL_BUDGET = 16000;
 
 // The board shows today's date and holds run out by the clock, so pin it before the page
 // loads: Friday 18 December 2026, 14:30 in Lagos.
-const { BedDesk, HoldStore } = await import("../js/bed-desk.js");
+const { BedDesk, HoldStore } = await import("../shared/hospital/bed-desk.js");
 const NOW = Date.parse("2026-12-18T13:30:00Z");
 BedDesk.clock = () => NOW;
 
@@ -40,7 +41,7 @@ globalThis.document = StubDocument.fromHtml(await readFile(new URL("../index.htm
 // set a stand-in like this for any other browser global it uses.
 globalThis.Option = StubOption;
 const { registerActions } = await import("../site-actions.js");
-const { App } = await import("../js/hospital-page.js");
+const { App } = await import("../shared/hospital/hospital-page.js");
 const { HospitalData } = await import("../js/hospital-data.js");
 // site.js boots the runtime only in a browser. Here it gives the dialog's words.
 const { AssistantMount } = await import("../site.js");
@@ -306,6 +307,16 @@ class AgentifiedSiteTest {
   }
 
   /**
+   * Give the time of day some minutes from the pinned now, as the page shows it.
+   *
+   * :param minutes: Minutes after 14:30, or before when negative.
+   * :return: Such as "15:00 WAT".
+   */
+  static timeAfter(minutes) {
+    return `${new BedDesk(HospitalData).timeOfDay(NOW + minutes * 60000)} WAT`;
+  }
+
+  /**
    * Find the hold in a state with this status.
    *
    * :param state: The page state.
@@ -340,7 +351,7 @@ class AgentifiedSiteTest {
     // One for each rule of the check: no such hold, already released, run out.
     return [
       {
-        reference: "IKT-H-0001",
+        reference: `${HospitalData.CODE}-H-0001`,
       },
       {
         reference: AgentifiedSiteTest.holdWith(state, "released").reference,
@@ -592,10 +603,12 @@ class AgentifiedSiteTest {
     assert.equal(document.getElementById("ward-filter").value, "paediatric");
     const rows = document.getElementById("bed-rows").children;
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].children[0].textContent, "Paediatric ward");
-    assert.equal(rows[0].children[1].children[0].textContent, "3 free");
+    const paediatric = HospitalData.ward("paediatric");
+    assert.equal(rows[0].children[0].textContent, paediatric.name);
+    assert.equal(rows[0].children[1].children[0].textContent, paediatric.free > 0 ? `${paediatric.free} free` : "Full");
     // The summary still counts every ward, not only the one shown.
-    assert.equal(document.getElementById("bed-summary").textContent, "12 free beds across 6 wards at 14:30 WAT.");
+    const free = HospitalData.WARDS.reduce((sum, ward) => sum + ward.free, 0);
+    assert.equal(document.getElementById("bed-summary").textContent, `${free} free beds across ${HospitalData.WARDS.length} wards at 14:30 WAT.`);
     await assert.rejects(dispatchToolCall(ctx, entry, {
       ward: "no-such-ward",
     }, null, []), /Invalid arguments/);
@@ -686,11 +699,11 @@ class AgentifiedSiteTest {
     const held = AgentifiedSiteTest.holdWith(before, "held");
     assert.deepEqual(content.details, {
       "Hold": held.reference,
-      "Ward": "Maternity (labour ward)",
+      "Ward": HospitalData.ward("maternity").name,
       "Case": "RR-0412",
       "Condition": "Severe pre-eclampsia",
-      // Held at 14:30 for 30 minutes.
-      "Held until": "15:00 WAT",
+      // Held at 14:30 for the hospital's hold time.
+      "Held until": AgentifiedSiteTest.timeAfter(HospitalData.HOLD_MINUTES),
     });
     App.page.showWard(before.wardShown);
     assert.deepEqual(await AgentifiedSiteTest.readState(registry), before);
@@ -951,15 +964,15 @@ class AgentifiedSiteTest {
     assert.equal(receipt.status, "succeeded");
     assert.notEqual(receipt.result.ok, false, receipt.result.reason);
     assert.deepEqual(AgentifiedSiteTest.focusedIds(), [], `website_${IRREVERSIBLE_ACTION} moved focus.`);
-    const store = new HoldStore("IKT-holds-v1");
+    const store = new HoldStore(`${HospitalData.CODE}-holds-v1`, HospitalData.FIRST_REFERENCE);
     const byAction = store.load().holds.find((hold) => hold.caseRef === "RR-0412");
     assert.equal(byAction.releasedAt, new Date(NOW).toISOString());
     assert.equal(receipt.result.reference, byAction.reference);
     assert.equal(receipt.result.releasedAtTime, "14:30 WAT");
     // The page shows the result where its own button would, and the bed is free again.
-    assert.equal(document.getElementById("holds-message").textContent, `Released ${byAction.reference}. The Maternity (labour ward) bed counts as free again.`);
+    assert.equal(document.getElementById("holds-message").textContent, `Released ${byAction.reference}. The ${HospitalData.ward("maternity").name} bed counts as free again.`);
     const after = await AgentifiedSiteTest.readState(registry);
-    assert.equal(after.wards.find((ward) => ward.id === "maternity").freeBeds, 2);
+    assert.equal(after.wards.find((ward) => ward.id === "maternity").freeBeds, HospitalData.ward("maternity").free);
     assert.equal(AgentifiedSiteTest.holdWith(after, "held"), undefined);
     // The page's own button, from the same state, stores the same record.
     await AgentifiedSiteTest.arrangeIrreversibleState(registry);
@@ -985,9 +998,10 @@ class AgentifiedSiteTest {
     assert.equal(document.getElementById("holds-empty").hidden, true);
     const buttons = items.map((item) => item.querySelector("button")).filter(Boolean);
     assert.equal(buttons.length, 1);
-    assert.equal(items[0].children[1].textContent, "Case RR-0412, severe pre-eclampsia, age 25 to 34. Held until 15:00 WAT.");
+    assert.equal(items[0].children[1].textContent, `Case RR-0412, severe pre-eclampsia, age 25 to 34. Held until ${AgentifiedSiteTest.timeAfter(HospitalData.HOLD_MINUTES)}.`);
     assert.equal(items[1].children[1].textContent, "Case RR-0102, severe malaria, age 25 to 34. Released.");
-    assert.equal(items[2].children[1].textContent, "Case RR-0101, trauma, age 25 to 34. Ran out at 14:00 WAT.");
+    // That hold was made an hour before now.
+    assert.equal(items[2].children[1].textContent, `Case RR-0101, trauma, age 25 to 34. Ran out at ${AgentifiedSiteTest.timeAfter(HospitalData.HOLD_MINUTES - 60)}.`);
     new BedDesk(HospitalData).store.clear();
     App.page.render();
     assert.equal(document.getElementById("holds-list").children.length, 0);
@@ -1004,13 +1018,15 @@ class AgentifiedSiteTest {
     assert.deepEqual(state.today, {iso: "2026-12-18", text: "Fri, 18 Dec 2026"});
     assert.equal(state.timeNow, "14:30 WAT");
     const maternity = state.wards.find((ward) => ward.id === "maternity");
-    assert.equal(maternity.freeBeds, 1);
+    assert.equal(maternity.freeBeds, HospitalData.ward("maternity").free - 1);
     assert.equal(maternity.heldForReferrals, 1);
     assert.equal(maternity.minGestationWeeks, 24);
     // The released and the run-out holds free their beds again.
-    assert.equal(state.wards.find((ward) => ward.id === "surgical").freeBeds, 2);
-    assert.equal(state.wards.find((ward) => ward.id === "general_medical").freeBeds, 4);
-    assert.equal(state.wards.find((ward) => ward.id === "adult_icu").freeBeds, 0);
+    for (const id of ["surgical", "general_medical", "adult_icu"]) {
+      assert.equal(state.wards.find((ward) => ward.id === id).freeBeds, HospitalData.ward(id).free);
+    }
+    assert.deepEqual(state.bloodOnHand, HospitalData.BLOOD_ON_HAND);
+    assert.equal(document.getElementById("blood-on-hand").textContent, Object.entries(HospitalData.BLOOD_ON_HAND).map(([group, units]) => `${group} ${units || "none"}`).join(" · "));
     assert.equal(document.getElementById("today").textContent, "Fri, 18 Dec 2026");
     assert.equal(document.getElementById("today").getAttribute("datetime"), "2026-12-18");
     assert.equal(document.getElementById("desk-privacy").textContent, HospitalData.REFERRAL_DESK.privacy);

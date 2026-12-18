@@ -1,7 +1,9 @@
-// The bed board page. It makes one page object at startup, App.page, which the page's own
-// controls, site-actions.js and site.js all use, so they share one set of rules and state.
+// A hospital's bed board page, shared by every hospital site (copied in by
+// scripts/sync-shared.ts). It makes one page object at startup, App.page, which the page's
+// own controls, site-actions.js and site.js all use, so they share one set of rules and
+// state. Each site's own data is js/hospital-data.js.
 import { BedDesk } from "./bed-desk.js";
-import { HospitalData } from "./hospital-data.js";
+import { HospitalData } from "../../js/hospital-data.js";
 
 /**
  * The page object: reads the board, filters it by ward and releases holds.
@@ -18,6 +20,7 @@ export class HospitalPage {
       timeNow: document.getElementById("time-now"),
       filter: document.getElementById("ward-filter"),
       summary: document.getElementById("bed-summary"),
+      blood: document.getElementById("blood-on-hand"),
       rows: document.getElementById("bed-rows"),
       holds: document.getElementById("holds-list"),
       holdsEmpty: document.getElementById("holds-empty"),
@@ -92,6 +95,7 @@ export class HospitalPage {
       timeNow: `${this.desk.timeOfDay(now)} WAT`,
       wardShown: this.wardShown,
       wards: this.desk.availability(),
+      bloodOnHand: this.desk.bloodOnHand(),
       holdMinutes: HospitalData.HOLD_MINUTES,
       maxArrivalMinutes: HospitalData.MAX_ARRIVAL_MINUTES,
       holds: holds,
@@ -159,6 +163,7 @@ export class HospitalPage {
       }
     }
     this.el.rows.replaceChildren(...rows);
+    this.el.blood.textContent = Object.entries(state.bloodOnHand).map(HospitalPage.bloodText).join(" · ");
     this.el.summary.textContent = `${free} free ${free === 1 ? "bed" : "beds"} across ${state.wards.length} wards at ${state.timeNow}.`;
     const items = [];
     for (const hold of state.holds) {
@@ -166,6 +171,16 @@ export class HospitalPage {
     }
     this.el.holds.replaceChildren(...items);
     this.el.holdsEmpty.hidden = items.length > 0;
+  }
+
+  /**
+   * Give one blood group's stock as the page shows it.
+   *
+   * :param entry: The group and its units.
+   * :return: Such as "O+ 4" or "A- none".
+   */
+  static bloodText([group, units]) {
+    return `${group} ${units > 0 ? units : "none"}`;
   }
 
   /**

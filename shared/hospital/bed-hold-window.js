@@ -1,13 +1,14 @@
-// The write Ikoyi Teaching Hospital shares with the referring clinic: hold a bed for a
-// referral. bridge-actions.js registers it.
+// The write a hospital shares with the referring clinic: hold a bed for a referral.
+// Shared by every hospital site (copied in by scripts/sync-shared.ts). bridge-actions.js
+// registers it.
 //
 // A partner's request runs in a window on this site, not in the partner's page. The
 // window shows the referral to the hospital's bed manager, who accepts and holds a bed or
 // declines with a reason. The request carries no name, phone number, address or insurance
 // number, and the window asks for none. The calling assistant gets back the hold's
 // reference, the ward, how long it is held and whom to ask for, or the decline's reason.
-import { BedDesk } from "../js/bed-desk.js";
-import { HospitalData } from "../js/hospital-data.js";
+import { BedDesk } from "./bed-desk.js";
+import { HospitalData } from "../../js/hospital-data.js";
 
 /**
  * Shares one write, made in one call, with the rules the page's own board uses.
@@ -26,7 +27,7 @@ export class BedHoldWindow {
   /**
    * The stylesheets the window loads, relative to this module.
    */
-  static STYLES = ["../shared/fonts.css", "../shared/demo-notice.css", "../css/tokens.css", "../css/site.css"];
+  static STYLES = ["../fonts.css", "../demo-notice.css", "../../css/tokens.css", "../../css/site.css"];
 
   /**
    * The demo notice every page of this site shows first.
@@ -42,7 +43,7 @@ export class BedHoldWindow {
   static definition(callers) {
     return {
       name: "request_bed_hold",
-      description: "Ask Ikoyi Teaching Hospital to hold one bed for a referral, in one call. Call website_get_bed_availability first and use its ward ids. Give only the case reference, ward, condition, age band, weeks of pregnancy for an obstetric ward, and minutes until arrival: never a name, phone number, address or insurance number, and never ask for them. A window opens on this site, where the hospital's bed manager accepts or declines. It returns only once they have answered: with ok true, the bed is held and the result gives the hold reference, the ward, the time it is held until and whom to ask for. With ok false, nothing is held and reason says why, such as a decline.",
+      description: `Ask ${HospitalData.NAME} to hold one bed for a referral, in one call. Call website_get_bed_availability first and use its ward ids. Give only the case reference, ward, condition, age band, weeks of pregnancy for an obstetric ward, minutes until arrival and the blood group the patient may need: never a name, phone number, address or insurance number, and never ask for them. A window opens on this site, where the hospital's bed manager accepts or declines. It returns only once they have answered: with ok true, the bed is held and the result gives the hold reference, the ward, the time it is held until and whom to ask for. With ok false, nothing is held and reason says why, such as a decline.`,
       effect: "irreversible",
       availability: "bridge",
       callerOrigins: callers,
@@ -86,6 +87,11 @@ export class BedHoldWindow {
             minimum: 1,
             maximum: 240,
             description: "Minutes until the patient arrives.",
+          },
+          bloodGroup: {
+            type: "string",
+            enum: BedDesk.BLOOD_GROUPS,
+            description: "The blood group the patient may need, if a transfusion is likely. Left out otherwise.",
           },
         },
       },
@@ -174,7 +180,7 @@ export class BedHoldWindow {
     const row = BedHoldWindow.element("div", "", "wrap header-row");
     const brand = BedHoldWindow.element("span", "", "brand");
     const crest = document.createElement("img");
-    crest.src = new URL("../img/crest.svg", import.meta.url).href;
+    crest.src = new URL("../../img/crest.svg", import.meta.url).href;
     crest.alt = "";
     crest.width = 40;
     crest.height = 40;
@@ -254,6 +260,9 @@ export class BedHoldWindow {
     ];
     if (ward.minGestationWeeks) {
       lines.push(["Pregnancy", `${request.gestationWeeks} weeks`]);
+    }
+    if (request.bloodGroup !== undefined) {
+      lines.push(["May need blood", `${request.bloodGroup} (${HospitalData.BLOOD_ON_HAND[request.bloodGroup]} units on hand)`]);
     }
     lines.push(
       ["Arriving in", `${request.arrivalMinutes} minutes`],
@@ -393,6 +402,7 @@ export class BedHoldWindow {
       caseRef: held.caseRef,
       ward: held.ward,
       wardName: held.wardName,
+      bloodGroup: held.bloodGroup,
       heldUntil: held.heldUntilTime,
       heldUntilIso: held.heldUntil,
       holdMinutes: held.holdMinutes,

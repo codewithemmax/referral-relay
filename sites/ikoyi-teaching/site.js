@@ -2,7 +2,7 @@
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from assistant-section.html.
 // reviewDetails() below uses the page object, imported by the URL index.html loads it from.
-import { App } from "./js/hospital-page.js";
+import { App } from "./shared/hospital/hospital-page.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.

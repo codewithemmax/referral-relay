@@ -16,6 +16,11 @@ export class HospitalData {
   static CODE = "IKT";
 
   /**
+   * The number of the first hold reference this hospital gives.
+   */
+  static FIRST_REFERENCE = 4821;
+
+  /**
    * The time zone the hospital works in. Lagos has no daylight saving.
    */
   static TIME_ZONE = "Africa/Lagos";
@@ -29,6 +34,12 @@ export class HospitalData {
    * The longest journey a hold may wait for, in minutes.
    */
   static MAX_ARRIVAL_MINUTES = 90;
+
+  /**
+   * Units of blood on hand, by group. A hospital takes no patient who may need a group it
+   * has none of.
+   */
+  static BLOOD_ON_HAND = {"O+": 4, "O-": 1, "A+": 3, "A-": 0, "B+": 2, "B-": 0, "AB+": 1, "AB-": 0};
 
   /**
    * Each ward: its id, its name, the beds the board counts as free before holds, all its

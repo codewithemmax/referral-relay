@@ -1,7 +1,8 @@
-// The hospital's bed rules: what is free, holding a bed for a referral, and releasing it.
-// The page, its actions, the shared read and the partner window all use this one class.
-// It touches no page, so the bridge frame and the partner window can load it.
-import { HospitalData } from "./hospital-data.js";
+// A hospital's bed rules: what is free, holding a bed for a referral, and releasing it.
+// Shared by every hospital site (copied in by scripts/sync-shared.ts). Each site gives its
+// own data, js/hospital-data.js. The page, its actions, the shared read and the partner
+// window all use this one class. It touches no page, so the bridge frame and the partner
+// window can load it.
 
 /**
  * Keeps the holds this browser knows about. In a browser they live in localStorage on
@@ -18,9 +19,11 @@ export class HoldStore {
    * Create a store for one hospital.
    *
    * :param key: The storage key, such as "IKT-holds-v1".
+   * :param first: The number of the first hold reference.
    */
-  constructor(key) {
+  constructor(key, first = 4821) {
     this.key = key;
+    this.first = first;
   }
 
   /**
@@ -58,16 +61,16 @@ export class HoldStore {
       text = HoldStore.memory.get(this.key) || null;
     }
     if (!text) {
-      return {holds: [], next: 4821};
+      return {holds: [], next: this.first};
     }
     try {
       const saved = JSON.parse(text);
       return {
         holds: Array.isArray(saved.holds) ? saved.holds : [],
-        next: Number.isInteger(saved.next) ? saved.next : 4821,
+        next: Number.isInteger(saved.next) ? saved.next : this.first,
       };
     } catch {
-      return {holds: [], next: 4821};
+      return {holds: [], next: this.first};
     }
   }
 
@@ -90,7 +93,7 @@ export class HoldStore {
    * Forget every hold. Tests call it between cases.
    */
   clear() {
-    this.save({holds: [], next: 4821});
+    this.save({holds: [], next: this.first});
   }
 }
 
@@ -104,13 +107,27 @@ export class BedDesk {
   static clock = Date.now;
 
   /**
+   * The blood groups a referral may name.
+   */
+  static BLOOD_GROUPS = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+
+  /**
    * Create a desk on this browser's saved holds.
    *
-   * :param data: The hospital's data class.
+   * :param data: The hospital's data class, from its js/hospital-data.js.
    */
-  constructor(data = HospitalData) {
+  constructor(data) {
     this.data = data;
-    this.store = new HoldStore(`${data.CODE}-holds-v1`);
+    this.store = new HoldStore(`${data.CODE}-holds-v1`, data.FIRST_REFERENCE);
+  }
+
+  /**
+   * Give the units of blood on hand for each group.
+   *
+   * :return: A copy of the hospital's stock, by group.
+   */
+  bloodOnHand() {
+    return {...this.data.BLOOD_ON_HAND};
   }
 
   /**
@@ -254,8 +271,8 @@ export class BedDesk {
   /**
    * Check a referral's request for a bed, changing nothing.
    *
-   * :param request: The ward, condition, ageBand, arrivalMinutes, caseRef and, for an
-   *   obstetric ward, gestationWeeks.
+   * :param request: The ward, condition, ageBand, arrivalMinutes, caseRef, for an
+   *   obstetric ward gestationWeeks, and optionally the bloodGroup the patient may need.
    * :return: {ok: true, ward} or {ok: false, reason, field}.
    */
   checkHold(request) {
@@ -290,6 +307,14 @@ export class BedDesk {
     if (request.arrivalMinutes > this.data.MAX_ARRIVAL_MINUTES) {
       return BedDesk.refuse(`We hold a bed only for a patient arriving within ${this.data.MAX_ARRIVAL_MINUTES} minutes.`, "arrivalMinutes");
     }
+    if (request.bloodGroup !== undefined) {
+      if (!BedDesk.BLOOD_GROUPS.includes(request.bloodGroup)) {
+        return BedDesk.refuse(`This hospital does not know the blood group ${request.bloodGroup}.`, "bloodGroup");
+      }
+      if (!this.data.BLOOD_ON_HAND[request.bloodGroup]) {
+        return BedDesk.refuse(`${this.data.NAME} has no ${request.bloodGroup} blood on hand, so it cannot take a patient who may need it.`, "bloodGroup");
+      }
+    }
     for (const hold of this.holds()) {
       if (hold.caseRef === caseRef && hold.status === "held") {
         return BedDesk.refuse(`Case ${caseRef} already holds bed ${hold.reference} here until ${hold.heldUntilTime}.`, "caseRef");
@@ -323,6 +348,7 @@ export class BedDesk {
       conditionName: this.conditionName(request.condition),
       ageBand: request.ageBand,
       gestationWeeks: check.ward.minGestationWeeks ? request.gestationWeeks : null,
+      bloodGroup: request.bloodGroup ?? null,
       arrivalMinutes: request.arrivalMinutes,
       askFor: check.ward.askFor,
       heldAt: new Date(now).toISOString(),
