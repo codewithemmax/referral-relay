@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lagos_blood",
+      "front_man": "lagos_blood_desk",
+      "aliases": [
+        "lagos_blood",
+        "lagos_blood_desk"
+      ],
+      "url": "lagos_blood"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

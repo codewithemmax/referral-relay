@@ -1,23 +1,115 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NG">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lagos Blood Service · demo</title>
+  <title>Lagos Blood Service · Stock (demo)</title>
+  <meta name="description" content="Invented demo blood service: blood stock and the issue desk for Referral Relay.">
+  <link rel="icon" href="./img/crest.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./shared/fonts.css">
   <link rel="stylesheet" href="./shared/demo-notice.css">
   <link rel="stylesheet" href="./css/tokens.css">
-  <style>
-    body { margin: 0; font-family: var(--site-font); color: var(--site-ink); background: var(--site-page); }
-    main { max-width: 640px; margin: 48px auto; padding: 0 24px; }
-    h1 { font-family: var(--site-heading-font); color: var(--site-primary); }
-  </style>
+  <link rel="stylesheet" href="./css/site.css">
+  <link rel="stylesheet" href="./css/assistant.css">
+  <script type="module" src="./js/blood-page.js"></script>
+  <script type="module" src="./site.js"></script>
 </head>
 <body>
   <p class="demo-notice" role="note"><strong>Demo</strong> with invented hospitals and data. Not for real emergencies.</p>
-  <main>
-    <h1>Lagos Blood Service</h1>
-    <p>This site is being built. Its pages and its agent arrive in Phase 3.</p>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./">
+        <img src="./img/crest.svg" alt="" width="40" height="40">
+        <span>
+          <span class="brand-name">Lagos Blood Service</span>
+          <span class="brand-sub">Issue desk · invented for this demo</span>
+        </span>
+      </a>
+      <nav aria-label="On this page">
+        <a href="#stock">Stock</a>
+        <a href="#holds">Holds</a>
+        <a href="#issue-desk">Issue desk</a>
+        <a href="#assistant">Assistant</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="stock" class="stock" aria-labelledby="stock-heading">
+      <div class="stock-head">
+        <div>
+          <h1 id="stock-heading">Blood stock</h1>
+          <p class="stamp">At <span id="time-now"></span>, <time id="today"></time>. Free units leave out units held for cases.</p>
+        </div>
+        <div class="filter">
+          <label for="group-filter">Group</label>
+          <select id="group-filter"></select>
+        </div>
+      </div>
+      <p id="stock-summary" class="summary"></p>
+      <table class="stock-table">
+        <thead>
+          <tr>
+            <th scope="col">Group</th>
+            <th scope="col">Free</th>
+            <th scope="col">Held</th>
+            <th scope="col">On shelf</th>
+            <th scope="col">Level</th>
+          </tr>
+        </thead>
+        <tbody id="stock-rows"></tbody>
+      </table>
+    </section>
+
+    <div class="lower">
+      <section id="holds" class="block" aria-labelledby="holds-heading">
+        <h2 id="holds-heading">Units held for cases</h2>
+        <p class="section-note">Holds accepted in this browser. Each lasts two hours.</p>
+        <p id="holds-message" class="message" role="status"></p>
+        <ul id="holds-list" class="holds"></ul>
+        <p id="holds-empty" class="empty">No units held.</p>
+      </section>
+
+      <section id="issue-desk" class="block" aria-labelledby="desk-heading">
+        <h2 id="desk-heading">Issue desk</h2>
+        <dl class="facts">
+          <dt>Hours</dt>
+          <dd id="desk-hours"></dd>
+          <dt>How requests arrive</dt>
+          <dd id="desk-how"></dd>
+          <dt>Holds</dt>
+          <dd id="desk-holds"></dd>
+          <dt>What a request carries</dt>
+          <dd id="desk-privacy"></dd>
+          <dt>Hospitals we supply</dt>
+          <dd id="desk-hospitals"></dd>
+        </dl>
+      </section>
+    </div>
+
+    <section id="assistant" class="block assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Lagos Blood Service</h2>
+      <p>The assistant reads the stock, shows one blood group, and releases held units once you confirm.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p>Lagos Blood Service is invented for the Referral Relay demo. It has no address, phone line, donors or stock.</p>
+      <a class="speaks-agent" href="./agent-manifest.json" title="This site's agent manifest">
+        <img src="./img/speaks-agent.svg" alt="Speaks agent: read this site's agent manifest" width="88" height="31">
+      </a>
+    </div>
+  </footer>
 </body>
 </html>
