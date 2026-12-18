@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-label="Ikoyi Teaching Hospital crest">
+  <path d="M20 2 L36 7 V19 C36 29 29 35 20 38 C11 35 4 29 4 19 V7 Z" fill="#1E3768"/>
+  <path d="M20 5.5 L33 9.6 V19 C33 27.2 27.3 32.2 20 34.8 C12.7 32.2 7 27.2 7 19 V9.6 Z" fill="none" stroke="#C3CDE0" stroke-width="1"/>
+  <rect x="17.5" y="11" width="5" height="17" fill="#FFFFFF"/>
+  <rect x="11.5" y="17" width="17" height="5" fill="#FFFFFF"/>
+</svg>
