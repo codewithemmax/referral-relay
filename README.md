@@ -28,8 +28,10 @@ share saved keys. So in production each site is its own Cloudflare Pages project
 the clinic has `127.0.0.1` to itself, since that is where a visitor saves a key: the
 runtime mirrors local keys into a cookie per host name.
 
-Build status: Phase 5. All six sites work on this computer: the clinic's agent asks the
-partners through their own networks, in demo mode or with your own key.
+Build status: Phase 6. All six sites work on this computer: the clinic's agent asks the
+partners through their own networks, in demo mode or with your own key. The demo extras
+are in: the walkthrough, the Judge view, the five demo states, the agent card, the
+network directory, and traces and cost in the ledger.
 
 ## What you need
 
@@ -114,6 +116,27 @@ What stays at the clinic:
 - At handover, the hospital's own handover window opens. You type her name and family
   phone there, on the hospital's site, and the clinic records only the hospital's
   reference.
+
+## Demo extras
+
+- **Walkthrough and Judge view.** The walkthrough bar runs six steps across the clinic's
+  screens. **Judge view** in the menu shows Hospital A's side of the same case; Hospital
+  A's own window shows a Judge view banner too.
+- **Demo states.** The board's state menu switches between Bed held, All declined,
+  Hospital timeout, Blocked request, Injection blocked and Live run. Live run is the case
+  as the assistant really ran it in this browser.
+- **Network directory.** Each partner's status and action count are read live, from
+  this browser, from its published `agent-manifest.json`. **List your site** reads a
+  manifest the same way; there is no server, so nothing is sent, and a site joins only
+  when it is added to `allowed_peers` by hand.
+- **Our agent card.** The page's actions and partner calls in plain words, beside the
+  `agent-manifest.json` this site really serves.
+- **Ask the desk.** Each answer ends with its source. The panel beside the chat says what
+  the desk can see and how it stays safe.
+- **Traces and cost.** In Live run, each ledger entry carries its runtime trace span:
+  select it to save that call's trace as JSON, with anything that looks like her name,
+  phone or cover number masked. The Agent cost card counts the model calls in this tab:
+  $0 in demo mode, and tokens with your own key, since only your provider sees its prices.
 
 ## Test
 
