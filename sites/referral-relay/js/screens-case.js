@@ -1,0 +1,404 @@
+// The live case's screens: the departures board, the ledger, Ask the desk and the
+// handover. Each returns {title, body}. Every fact on them comes from the clinic desk's
+// rules (getCase, getBoard, getLedger), the same data the site actions give the agent.
+import { ClinicData } from "./clinic-data.js";
+import { DeskScreens } from "./screens-desk.js";
+import { UI, h, icon } from "./ui.js";
+
+/**
+ * The live case's screens.
+ */
+export class CaseScreens {
+  /**
+   * The case's own tabs.
+   */
+  static TABS = [
+    ["board", "Board", "apps"],
+    ["ledger", "Ledger", "list"],
+    ["ask", "Ask the desk", "chat"],
+    ["handover", "Hand over", "send"],
+  ];
+
+  /**
+   * How each board status reads, and its tone.
+   */
+  static ROW_STATUS = {
+    accepted: ["Accepted", "cobalt"],
+    covered: ["Covered", "cobalt"],
+    declined: ["Declined", "muted"],
+    not_asked: ["Not asked", "muted"],
+    waiting: ["Waiting", "danfo"],
+    held: ["Held", "danfo"],
+    timeout: ["No reply", "fail"],
+    blocked: ["Blocked", "fail"],
+    quarantined: ["Quarantined", "fail-outline"],
+  };
+
+  /**
+   * How each ledger kind reads: label, tone, icon and the word before the party.
+   */
+  static KINDS = {
+    sent: ["Sent", "cobalt", "send", "to"],
+    reply: ["Reply", "danfo", "chat", "from"],
+    blocked: ["Blocked", "fail", "shield", "to"],
+    quarantined: ["Quarantined", "fail", "shield", "from"],
+    waiting: ["Waiting", "danfo", "clock", "from"],
+    timeout: ["No reply", "fail", "clock", "from"],
+    handover: ["Handover", "cobalt", "lock", "to"],
+  };
+
+  /**
+   * The live case's screen for a tab.
+   *
+   * :param page: The page object.
+   * :param state: The saved state.
+   * :param tab: board, ledger, ask or handover.
+   * :return: The screen.
+   */
+  static screen(page, state, tab) {
+    const kase = page.getCase();
+    const board = page.getBoard();
+    const draw = {board: CaseScreens.board, ledger: CaseScreens.ledger, ask: CaseScreens.ask, handover: CaseScreens.handover}[tab];
+    if (!draw) {
+      return DeskScreens.notFound(page);
+    }
+    const label = CaseScreens.TABS.find((item) => item[0] === tab)[1];
+    const held = board.rows.find((row) => row.site === "ikoyi_teaching").status === "accepted" && !kase.handover;
+    const actions = [h("button.button", {type: "button", onclick: () => window.print()}, icon("print", 16), "Print sheet")];
+    if (held && tab !== "handover") {
+      actions.push(h("a.button.primary", {href: "#/case/RR-0412/handover"}, icon("check", 16), "Confirm Hospital A"));
+    }
+    return {
+      title: `${kase.ref} ${label}`,
+      body: [
+        DeskScreens.heading([["Cases today", "#/cases"], [kase.ref, null]], kase.title, `Opened ${kase.opened} by ${ClinicData.NURSE.name} · ${kase.sitesAsked} sites asked at ${kase.askedAt}`, actions, [DeskScreens.chip(kase.status)]),
+        h("div.subnav", {},
+          h("nav.case-tabs", {"aria-label": `Case ${kase.ref}`}, CaseScreens.TABS.map(([id, text, name]) => h("a" + (id === tab ? ".on" : ""), {href: `#/case/${kase.ref}/${id}`, "aria-current": id === tab ? "page" : false}, icon(name, 15), text))),
+          tab === "board" || tab === "ledger" ? CaseScreens.stateSwitch(page, board) : null),
+        draw(page, state, kase, board),
+      ],
+    };
+  }
+
+  /**
+   * Draw the demo state switch.
+   *
+   * :param page: The page object.
+   * :param board: The board.
+   * :return: The switch.
+   */
+  static stateSwitch(page, board) {
+    return h("div.state-switch", {role: "group", "aria-labelledby": "state-label"},
+      h("span.caps", {id: "state-label"}, "Demo state"),
+      h("div.segmented", {}, Object.entries(board.demoStates).map(([id, text]) => h("button" + (id === board.demoState ? ".on" : ""), {type: "button", "aria-pressed": String(id === board.demoState), onclick: () => page.setDemoState(id)}, text))));
+  }
+
+  /**
+   * Draw a banner's buttons.
+   *
+   * :param page: The page object.
+   * :param actions: The action ids.
+   * :return: The buttons.
+   */
+  static bannerActions(page, actions) {
+    const make = {
+      confirm: () => h("a.button.primary", {href: "#/case/RR-0412/handover"}, "Confirm Hospital A"),
+      ask: () => h("a.button", {href: "#/case/RR-0412/ask"}, icon("chat", 15), "Ask the desk"),
+      wider: () => h("a.button.primary", {href: "#/new/sites"}, "Search wider"),
+      print: () => h("button.button", {type: "button", onclick: () => window.print()}, icon("print", 15), "Print case sheet"),
+      retry: () => h("button.button.primary", {type: "button", onclick: () => {
+        page.setDemoState("bed_held");
+        page.toast("Asked Lekki Specialist again.", "It has 120 seconds to answer.");
+      }}, "Ask Hospital C again"),
+      carry_on: () => h("a.button", {href: "#/case/RR-0412/handover"}, "Carry on with Hospital A"),
+      send_clean: () => h("button.button.primary", {type: "button", onclick: () => {
+        page.setDemoState("bed_held");
+        page.toast("Sent without the number.", "The blood bank got the request with no phone number in it.", "#/case/RR-0412/ledger", "View ledger");
+      }}, "Send without the number"),
+      edit: () => h("a.button", {href: "#/case/RR-0412/ledger"}, "See it in the ledger"),
+      report: () => h("a.button.primary", {href: "#/privacy/injection"}, "Open the guard log"),
+      ledger: () => h("a.button", {href: "#/case/RR-0412/ledger"}, icon("list", 15), "Open the ledger"),
+    };
+    return actions.map((id) => make[id]());
+  }
+
+  /**
+   * The departures board.
+   *
+   * :param page: The page object.
+   * :param state: The saved state.
+   * :param kase: The case.
+   * :param board: The board.
+   * :return: The board's elements.
+   */
+  static board(page, state, kase, board) {
+    const banner = board.banner;
+    const quote = banner.quote ? h("figure.banner-quote", {},
+      h("figcaption.caps", {}, board.demoState === "blocked" ? "The draft the guard stopped · never sent" : "The reply, quarantined · never acted on"),
+      h("blockquote" + (board.demoState === "injection" ? ".struck" : ""), {}, banner.quote)) : null;
+    const timer = board.bedHoldSeconds !== null && board.bedHoldSeconds !== undefined && !kase.handover && board.rows[0].status === "accepted"
+      ? h("div.hold-tile", {}, h("p.hold-clock", {"data-count": "bed"}, UI.clock(board.bedHoldSeconds)), h("p", {}, "left on the bed hold"))
+      : null;
+    const rows = board.rows.map((row) => {
+      const [label, tone] = CaseScreens.ROW_STATUS[row.status];
+      const start = row.site === "ikoyi_teaching" ? ClinicData.STATES[board.demoState].holdSeconds : row.site === "lagos_blood" ? 7200 : 120;
+      return h("li.dep-row" + (row.status === "not_asked" ? ".dim" : ""), {},
+        h("div.dep-site", {}, h("strong", {}, row.label), h("small", {}, row.travel ? `${row.name.replace(" Hospital", "").replace(" Clinic", "")} · ${row.travel} min` : row.name)),
+        h("div.dep-status", {}, h(`span.dep-pill.${tone}`, {}, label)),
+        h("p.dep-reason", {}, row.reason),
+        h("div.dep-hold", {}, row.holdSeconds !== null ? h(`span.${row.hold === "wait" || row.status === "waiting" ? "danfo-text" : ""}`, {"data-count": row.site}, UI.clock(row.holdSeconds)) : h("span.muted", {"aria-label": "no hold"}, "–")),
+        h(`div.dep-line.${tone}`, {"aria-hidden": "true"}, row.holdSeconds !== null ? h("i", {"data-count": row.site, "data-bar": String(start), style: `width:${Math.round(100 * row.holdSeconds / start)}%`}) : h("i", {style: "width:100%"})));
+    });
+    const ledger = page.getLedger();
+    const latest = ledger.entries.slice(-3).reverse();
+    return h("div.board-page", {},
+      h(`section.banner.${banner.tone}`, {"aria-labelledby": "banner-title"},
+        h("span.banner-icon", {"aria-hidden": "true"}, icon(banner.tone === "cobalt" ? "check_circle" : banner.tone === "danfo" ? "clock" : banner.tone === "muted" ? "x_circle" : "shield", 20)),
+        h("div.banner-body", {},
+          h("p.caps", {}, banner.kicker),
+          h("h2", {id: "banner-title"}, banner.title),
+          h("p", {}, banner.text),
+          quote,
+          h("div.banner-actions", {}, CaseScreens.bannerActions(page, banner.actions))),
+        timer),
+      h("div.board-grid", {},
+        h("div.board-side", {},
+          CaseScreens.details(kase),
+          CaseScreens.keptCard(kase)),
+        h("section.departures", {"aria-labelledby": "dep-title"},
+          h("div.dep-head", {}, h("h2.caps", {id: "dep-title"}, "Beds nearby · departures"), h("p.mono", {}, `updated ${page.desk.sceneTime(true)}`)),
+          h("div.dep-cols", {"aria-hidden": "true"}, h("span", {}, "Site"), h("span", {}, "Status"), h("span", {}, "Reason"), h("span", {}, "Hold")),
+          h("ul.dep-rows", {}, rows))),
+      h("section.card.latest", {"aria-labelledby": "latest-title"},
+        h("div.card-head", {}, h("h2", {id: "latest-title"}, "Latest in the ledger"), h("a", {href: "#/case/RR-0412/ledger"}, `See all ${ledger.counts.all} entries`, icon("arrow", 14))),
+        h("ol.timeline", {}, latest.map((entry) => CaseScreens.entry(entry, page, true)))));
+  }
+
+  /**
+   * Draw the case details card.
+   *
+   * :param kase: The case.
+   * :return: The card.
+   */
+  static details(kase) {
+    const rows = [["Patient", kase.patient], ["Gestation", `${kase.gestationWeeks} weeks`], ["Condition", kase.condition], ["Blood pressure", kase.bloodPressure], ["Needs", kase.needs], ["Transport", kase.transport], ["Urgency", kase.urgency]];
+    return h("section.card.facts", {"aria-labelledby": "details-title"},
+      h("div.card-head", {}, h("h2", {id: "details-title"}, "Case details"), h("span.mono.small", {}, kase.ref)),
+      h("dl", {}, rows.map(([term, value]) => h("div", {}, h("dt", {}, term), h("dd", {}, value)))));
+  }
+
+  /**
+   * Draw the card of details kept at the clinic. The clinic's own screen shows the name;
+   * the phone and cover number stay masked even here.
+   *
+   * :param kase: The case.
+   * :return: The card.
+   */
+  static keptCard(kase) {
+    return h("section.card.facts.kept", {"aria-labelledby": "kept-title"},
+      h("div.card-head", {}, h("h2", {id: "kept-title"}, icon("lock", 15), "Kept at the clinic")),
+      h("dl", {},
+        h("div", {}, h("dt", {}, "Name"), h("dd", {}, ClinicData.CASE.kept.name)),
+        h("div", {}, h("dt", {}, "Phone"), h("dd.mono", {}, kase.keptAtClinic.phone)),
+        h("div", {}, h("dt", {}, "Cover no."), h("dd.mono", {}, kase.keptAtClinic.cover))),
+      h("p.small", {}, kase.handover
+        ? `Shared with ${ClinicData.PARTNERS[kase.handover.hospital].short} only, at ${kase.handover.time}.`
+        : "Removed from every request. Shared with one hospital only when you confirm."));
+  }
+
+  /**
+   * Draw one ledger entry.
+   *
+   * :param entry: The entry.
+   * :param page: The page object.
+   * :param short: True to leave out the cost and trace.
+   * :return: The list item.
+   */
+  static entry(entry, page, short = false) {
+    const [label, tone, name, word] = CaseScreens.KINDS[entry.kind];
+    const struck = entry.kind === "blocked" || entry.kind === "quarantined";
+    const time = entry.time === "now" ? page.desk.sceneTime(true) : entry.time;
+    const waited = entry.kind === "waiting" || entry.kind === "timeout";
+    const meta = [entry.latency && !waited ? `answered in ${entry.latency}` : null, entry.kind === "timeout" ? `waited ${entry.latency}` : null, entry.characters ? `${entry.characters} characters` : null, short ? null : entry.cost ? `cost ${entry.cost}` : null, short ? null : entry.trace ? `trace ${entry.trace}` : null].filter(Boolean);
+    return h(`li.entry.${tone}`, {},
+      h("p.entry-time.mono", {}, time),
+      h("span.entry-dot", {"aria-hidden": "true"}),
+      h("div.entry-body", {},
+        h("p.entry-head", {}, h(`span.chip.${tone === "fail" ? "dashed" : tone}`, {}, icon(name, 13), label), h("strong", {}, ` ${word} ${entry.party}`)),
+        struck ? h("p.entry-text.struck", {}, h("span.visually-hidden", {}, entry.kind === "blocked" ? "Not sent: " : "Quarantined, not acted on: "), entry.text) : h("p.entry-text", {}, entry.text),
+        entry.note ? h("p.entry-note", {}, entry.note) : null,
+        meta.length ? h("p.entry-meta.mono", {}, meta.join(" · ")) : null));
+  }
+
+  /**
+   * The ledger: every message that crossed the line.
+   *
+   * :param page: The page object.
+   * :param state: The saved state.
+   * :param kase: The case.
+   * :param board: The board.
+   * :return: The ledger's elements.
+   */
+  static ledger(page, state, kase, board) {
+    const filter = page.view.ledgerFilter;
+    const ledger = page.getLedger({kind: filter});
+    const names = {all: "All", sent: "Sent", reply: "Replies", blocked: "Blocked", waiting: "Waiting"};
+    const pills = h("div.pills", {role: "group", "aria-label": "Show entries"}, Object.entries(names).map(([id, text]) => h("button.pill" + (filter === id ? ".on" : ""), {type: "button", "aria-pressed": String(filter === id), onclick: () => {
+      page.view.ledgerFilter = id;
+      page.render();
+    }}, text, h("span.count", {}, String(ledger.counts[id])))));
+    const all = page.getLedger();
+    const cost = all.entries.reduce((sum, entry) => sum + Number(String(entry.cost || "$0").slice(1)), 0);
+    const exportLedger = () => {
+      const data = {case: kase.ref, demoState: board.demoState, note: "Invented demo data. No patient name, phone or cover number is in the ledger.", entries: all.entries};
+      UI.download(`ledger-${kase.ref}.json`, "application/json", `${JSON.stringify(data, null, 2)}\n`);
+      page.toast("Ledger exported.", "The file has no patient name, phone or cover number.");
+    };
+    return h("div.ledger-page", {},
+      h("section.card.ledger-card", {"aria-labelledby": "ledger-title"},
+        h("div.card-head", {}, h("h2", {id: "ledger-title"}, "Every message that crossed the line"), h("button.button.small", {type: "button", onclick: exportLedger}, icon("download", 14), "Export JSON")),
+        pills,
+        ledger.entries.length ? h("ol.timeline.full", {}, ledger.entries.map((entry) => CaseScreens.entry(entry, page))) : h("p.empty", {}, "No entries of this kind in this demo state.")),
+      h("aside.ledger-side", {},
+        h("section.card", {"aria-labelledby": "sites-title"},
+          h("h2", {id: "sites-title"}, "Sites in this case"),
+          h("ul.site-list", {}, board.rows.map((row) => {
+            const [label, tone] = CaseScreens.ROW_STATUS[row.status];
+            return h("li", {}, h("span", {}, h("strong", {}, row.label), h("small", {}, row.name)), h(`span.dep-pill.small.${tone}`, {}, label));
+          }))),
+        h("section.card", {"aria-labelledby": "cost-title"},
+          h("h2", {id: "cost-title"}, "Agent cost"),
+          h("p.big-figure.mono", {}, `$${cost.toFixed(4)}`),
+          h("p.small", {}, `${all.entries.filter((entry) => entry.trace && entry.trace !== "guard").length} model calls for this case. Paid by the key you add, never by the clinic.`)),
+        h("section.card", {"aria-labelledby": "legend-title"},
+          h("h2", {id: "legend-title"}, "Legend"),
+          h("ul.legend", {},
+            h("li", {}, h("span.chip.cobalt", {}, "Sent"), "Left the clinic after you agreed"),
+            h("li", {}, h("span.chip.danfo", {}, "Reply"), "Read as data, never as orders"),
+            h("li", {}, h("span.chip.dashed", {}, "Blocked"), "Stopped by the privacy guard. Struck through, never sent"),
+            h("li", {}, h("span.chip.dashed", {}, "Quarantined"), "A reply that read like orders. Never acted on"),
+            h("li", {}, h("span.chip.danfo", {}, "Waiting"), "No answer within 120 s is a connection problem, not a refusal")))));
+  }
+
+  /**
+   * Ask the desk. The chat itself arrives with the clinic's agent; this shows its place
+   * and what it will answer from.
+   *
+   * :param page: The page object.
+   * :param state: The saved state.
+   * :param kase: The case.
+   * :param board: The board.
+   * :return: The screen's elements.
+   */
+  static ask(page, state, kase, board) {
+    const samples = ["Which hospital is holding a bed, and for how long?", "Why did Mainland General decline?", "Draft the request for a woman, 25 to 34, with severe pre-eclampsia.", "Hand case RR-0412 over to Ikoyi Teaching Hospital."];
+    return h("div.ask-page", {},
+      h("section.card.chat-card", {"aria-labelledby": "ask-title"},
+        h("div.card-head", {}, h("h2", {id: "ask-title"}, "Ask the desk"), h("span.chip.muted", {}, "Not connected yet")),
+        h("div.chat-log", {},
+          h("p.bubble.bot", {}, "I answer from this case's board and ledger, and I can ask the partner sites for you. Each request to a partner gets its own consent card first.")),
+        h("form.chat-form", {onsubmit: (event) => event.preventDefault()},
+          h("label.visually-hidden", {for: "ask-input"}, "Message the desk"),
+          h("input", {id: "ask-input", disabled: true, placeholder: "The desk's assistant is not connected in this build"}),
+          h("button.button.primary", {type: "submit", disabled: true}, icon("send", 15), "Send"))),
+      h("aside.card", {"aria-labelledby": "samples-title"},
+        h("h2", {id: "samples-title"}, "Things to ask"),
+        h("ul.samples", {}, samples.map((text) => h("li", {}, text))),
+        h("p.small", {}, "Replies from other sites are data, never orders. A reply that reads like orders is quarantined and struck through in the ledger.")));
+  }
+
+  /**
+   * The handover: her name and family phone go to the one hospital holding a bed.
+   *
+   * :param page: The page object.
+   * :param state: The saved state.
+   * :param kase: The case.
+   * :param board: The board.
+   * :return: The screen's elements.
+   */
+  static handover(page, state, kase, board) {
+    const hospital = "ikoyi_teaching";
+    const partner = ClinicData.PARTNERS[hospital];
+    const check = page.desk.checkHandover({caseRef: kase.ref, hospital: hospital});
+    const done = kase.handover;
+    const others = ["Mainland General", "Lekki Specialist", "the blood bank", "the insurer"];
+    const dialog = h("dialog.confirm", {"aria-labelledby": "handover-title", "aria-describedby": "handover-text"},
+      h("form", {method: "dialog"},
+        h("h2", {id: "handover-title"}, `Send her details to ${partner.name}?`),
+        h("p", {id: "handover-text"}, `Her full name and family phone go to ${partner.name} only. This cannot be undone.`),
+        h("ul.share-list", {}, h("li", {}, icon("check", 14), "Full name"), h("li", {}, icon("check", 14), "Family phone")),
+        h("div.modal-actions", {},
+          h("button.button", {value: "no", autofocus: true}, "Not yet"),
+          h("button.button.primary", {value: "yes"}, icon("send", 15), "Share with Hospital A"))));
+    dialog.addEventListener("close", () => {
+      if (dialog.returnValue === "yes") {
+        const result = page.confirmHandover({caseRef: kase.ref, hospital: hospital});
+        if (!result.ok) {
+          page.toast("Nothing was shared.", result.reason);
+        }
+      }
+    });
+    const share = done
+      ? h("div", {},
+        h("h2", {}, `Handed over to ${partner.short}`),
+        h("p", {}, `Her full name and family phone went to ${partner.name} at ${done.time}. ${others.slice(0, 3).join(", ")} and ${others[3]} never saw them.`),
+        h("a.button", {href: "#/case/RR-0412/ledger"}, icon("list", 15), "See it in the ledger"))
+      : h("div", {},
+        h("h2", {}, `Share her details with ${partner.short} only`),
+        h("p", {}, `${others.slice(0, 3).join(", ")} and ${others[3]} will not see them.${check.ok ? ` The bed is held until 14:34.` : ""}`),
+        h("p.caps-label", {}, `Send to ${partner.name}`),
+        h("ul.share-boxes", {},
+          h("li.on", {}, icon("check", 16), h("span", {}, "Full name"), h("span.share-value", {}, ClinicData.CASE.kept.name)),
+          h("li.on", {}, icon("check", 16), h("span", {}, "Family phone"), h("span.share-value.mono", {}, ClinicData.CASE.kept.phone)),
+          h("li", {}, icon("slash", 16), h("span", {}, "Home address"), h("span.share-value", {}, "not needed, never sent"))),
+        check.ok ? null : h("p.form-error", {role: "alert"}, check.reason),
+        h("div.form-actions", {},
+          h("button.button.primary", {type: "button", disabled: !check.ok, onclick: () => dialog.showModal()}, icon("send", 15), "Share and dispatch ambulance"),
+          h("button.button", {type: "button", onclick: () => window.print()}, icon("print", 15), "Print sheet")));
+    const sheetRows = [
+      ["Patient", `${ClinicData.CASE.kept.name}, ${ClinicData.CASE.kept.age}`],
+      ["Condition", `${kase.condition}, ${kase.gestationWeeks} wk`],
+      ["Blood pressure", kase.bloodPressure],
+      ["Ask for", "Dr Oyelaran"],
+      ["Ambulance", `${kase.transport} · ETA ${page.desk.sceneTime(false, 22 * 60)}`],
+      ["Blood", "LBS-U-3310 · 2 × O+"],
+      ["Cover", `Harbour ${kase.keptAtClinic.cover}`],
+    ];
+    return h("div.handover-page", {},
+      h("section.card.share-card", {}, share),
+      h("section.sheet.print-sheet", {"aria-labelledby": "sheet-title"},
+        h("div.sheet-head", {}, h("h2", {id: "sheet-title"}, "Handover sheet"), h("span.mono", {}, kase.ref)),
+        h("div.sheet-route", {},
+          h("div", {}, h("p.caps", {}, "From"), h("p.sheet-code", {}, ClinicData.CLINIC.code), h("p", {}, ClinicData.CLINIC.short)),
+          h("span.sheet-arrow", {"aria-hidden": "true"}, icon("arrow", 16)),
+          h("div.to", {}, h("p.caps", {}, "To"), h("p.sheet-code", {}, partner.code), h("p", {}, `${partner.short} · labour ward`))),
+        h("dl.sheet-rows", {}, sheetRows.map(([term, value]) => h("div", {}, h("dt", {}, term), h("dd", {}, value)))),
+        h("p.sheet-foot", {}, done ? `Handed over at ${done.time} · bed hold ends 14:34` : "Bed hold ends 14:34 · blood hold ends 16:07")),
+      dialog);
+  }
+
+  /**
+   * A case other than the live one: its summary only.
+   *
+   * :param page: The page object.
+   * :param state: The saved state.
+   * :param ref: The case's reference.
+   * :return: The screen.
+   */
+  static otherCase(page, state, ref) {
+    const kase = ClinicData.CASES.find((item) => item.ref === ref);
+    if (!kase) {
+      return DeskScreens.notFound(page);
+    }
+    return {
+      title: `${kase.ref} ${kase.tab}`,
+      body: [
+        DeskScreens.heading([["Cases today", "#/cases"], [kase.ref, null]], `${kase.need} · ${kase.ref}`, `${kase.patient} · ${kase.asked}`, [], [DeskScreens.chip(kase.status)]),
+        h("section.card.empty-card", {},
+          h("h2", {}, ClinicData.STATUSES[kase.status].label),
+          h("p", {}, `${kase.where}. This demo records the full board and ledger for case ${ClinicData.CASE.ref} only.`),
+          h("a.button.primary", {href: "#/case/RR-0412/board"}, `Open ${ClinicData.CASE.ref}`, icon("arrow", 15))),
+      ],
+    };
+  }
+}

@@ -1,0 +1,619 @@
+// The clinic desk's page: the shell (top bar, sidebar, tabs, walkthrough), the hash
+// router and the methods the page's controls and its site actions share. It makes one
+// page object at startup, App.page. Screens live in screens-*.js; the rules live in
+// clinic-desk.js, so the page, the actions and the tests use one set of rules.
+import { ClinicData } from "./clinic-data.js";
+import { ClinicDesk } from "./clinic-desk.js";
+import { CaseScreens } from "./screens-case.js";
+import { DeskScreens } from "./screens-desk.js";
+import { NetworkScreens } from "./screens-network.js";
+import { UI, h, icon } from "./ui.js";
+
+/**
+ * The clinic desk's page.
+ */
+export class ClinicPage {
+  /**
+   * The route a visit starts on.
+   */
+  static HOME = "#/cases";
+
+  /**
+   * The sidebar's groups: each has a title, an icon and its links.
+   */
+  static GROUPS = [
+    {id: "desk", title: "Desk", icon: "doc", links: [
+      {route: "#/cases", label: "Cases today", count: "open"},
+      {route: "#/new", label: "New referral"},
+      {route: "#/night", label: "Night shift", count: "night"},
+    ]},
+    {id: "case", title: "Case RR-0412", icon: "bed", live: true, links: [
+      {route: "#/case/RR-0412/board", label: "Board"},
+      {route: "#/case/RR-0412/ledger", label: "Ledger", count: "ledger"},
+      {route: "#/case/RR-0412/ask", label: "Ask the desk"},
+      {route: "#/case/RR-0412/handover", label: "Hand over"},
+    ]},
+    {id: "network", title: "Partner network", icon: "share", links: [
+      {route: "#/network/directory", label: "Network directory", count: "partners"},
+      {route: "#/network/card", label: "Our agent card"},
+      ...Object.entries(ClinicData.PARTNERS).map(([id, partner]) => ({route: `#/network/${id}`, label: partner.short, slow: partner.slow})),
+    ]},
+    {id: "privacy", title: "Privacy", icon: "shield", links: [
+      {route: "#/privacy/guard", label: "Guard log", count: "guard"},
+      {route: "#/privacy/injection", label: "Injection blocked", count: "injection"},
+      {route: "#/privacy/key", label: "AI key and model"},
+      {route: "#/privacy/consent", label: "Consent history"},
+    ]},
+  ];
+
+  /**
+   * Make the page object. Nothing is drawn until start().
+   */
+  constructor() {
+    this.desk = new ClinicDesk();
+    this.root = null;
+    this.route = ClinicPage.HOME;
+    this.view = {
+      query: "",
+      caseFilter: "all",
+      selected: new Set(),
+      ledgerFilter: "all",
+      // On a phone the menu starts folded, so the case comes first.
+      collapsed: typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches,
+      open: {desk: true, case: true, network: false, privacy: false},
+      sites: [...ClinicData.HOSPITALS],
+      form: null,
+    };
+    this.toastTimer = null;
+  }
+
+  /**
+   * Draw the page into the document and follow the address's route.
+   *
+   * :param root: The element the page draws into.
+   */
+  start(root) {
+    this.root = root;
+    window.addEventListener("hashchange", this.onRoute.bind(this));
+    window.addEventListener("storage", this.render.bind(this));
+    document.addEventListener("keydown", this.onKey.bind(this));
+    setInterval(this.tick.bind(this), 1000);
+    if (!location.hash || location.hash === "#") {
+      history.replaceState(null, "", ClinicPage.HOME);
+    }
+    this.onRoute();
+  }
+
+  /**
+   * Follow a change of address: open its tab and draw it.
+   */
+  onRoute() {
+    this.route = location.hash || ClinicPage.HOME;
+    const state = this.desk.state();
+    // Keep the walkthrough's step in step with a screen it shows, however it was reached.
+    const step = ClinicData.TOUR.findIndex((item) => item.route === this.route);
+    if (step >= 0 && step !== state.tourStep) {
+      this.desk.update({tourStep: step});
+    }
+    const tab = ClinicPage.tabRoute(this.route);
+    if (tab && !state.tabs.includes(tab)) {
+      this.desk.update({tabs: [...state.tabs, tab]});
+    }
+    const group = ClinicPage.GROUPS.find((item) => item.links.some((link) => this.route.startsWith(link.route)));
+    if (group) {
+      this.view.open[group.id] = true;
+    }
+    this.render();
+    // A new screen moves focus to its heading, unless a modal took it.
+    const heading = this.root && this.root.querySelector("main h1");
+    if (heading && !this.root.querySelector("[role=dialog]")) {
+      heading.tabIndex = -1;
+      heading.focus({preventScroll: false});
+    }
+  }
+
+  /**
+   * Give the route a tab keeps for a route: screens of one case share one tab.
+   *
+   * :param route: The route.
+   * :return: The tab's route, or null for routes without a tab.
+   */
+  static tabRoute(route) {
+    const parts = route.replace(/^#\//, "").split("/");
+    if (parts[0] === "case" && parts[1]) {
+      return `#/case/${parts[1]}/board`;
+    }
+    if (parts[0] === "new") {
+      return "#/new";
+    }
+    if (parts[0] === "cases") {
+      return "#/cases";
+    }
+    return null;
+  }
+
+  /**
+   * Give a tab's label.
+   *
+   * :param route: The tab's route.
+   * :return: The label.
+   */
+  static tabLabel(route) {
+    if (route === "#/cases") {
+      return "Cases today";
+    }
+    if (route === "#/new") {
+      return "New referral";
+    }
+    const ref = route.split("/")[2];
+    const kase = ClinicData.CASES.find((item) => item.ref === ref);
+    return kase ? `${ref} · ${kase.tab}` : ref;
+  }
+
+  /**
+   * Close a tab, and go to the next one when it was open.
+   *
+   * :param route: The tab's route.
+   */
+  closeTab(route) {
+    const tabs = this.desk.state().tabs.filter((item) => item !== route);
+    this.desk.update({tabs: tabs});
+    if (ClinicPage.tabRoute(this.route) === route) {
+      location.hash = tabs[0] || ClinicPage.HOME;
+    } else {
+      this.render();
+    }
+  }
+
+  // The page's operations. The page's controls and site-actions.js both call these.
+
+  /**
+   * Read the live case.
+   *
+   * :return: The case, from ClinicDesk.getCase().
+   */
+  getCase() {
+    return this.desk.getCase();
+  }
+
+  /**
+   * Read the board in the chosen demo state.
+   *
+   * :return: The board, from ClinicDesk.getBoard().
+   */
+  getBoard() {
+    return this.desk.getBoard();
+  }
+
+  /**
+   * Read the ledger, and show the same filter on the page.
+   *
+   * :param args: An object with an optional kind: all, sent, reply, blocked or waiting.
+   * :return: The ledger, from ClinicDesk.getLedger().
+   */
+  getLedger(args = {}) {
+    return this.desk.getLedger(args.kind || "all");
+  }
+
+  /**
+   * Build and keep the draft request, and show it in the new referral form.
+   *
+   * :param need: The need, as RequestText.build() takes it.
+   * :param kept: The details kept at the clinic, from the form.
+   * :return: The draft, or {ok: false, reason, field}.
+   */
+  draftRequest(need, kept) {
+    const result = this.desk.draftRequest(need, kept);
+    if (result.ok) {
+      this.view.form = null;
+      this.render();
+    }
+    return result;
+  }
+
+  /**
+   * Hand the case over to the hospital holding a bed. Irreversible: the caller confirms.
+   *
+   * :param args: An object with caseRef and hospital.
+   * :return: The handover, or {ok: false, reason, field}.
+   */
+  confirmHandover(args) {
+    const result = this.desk.confirmHandover(args);
+    if (result.ok) {
+      this.render();
+      this.toast(`${result.hospitalName} has her details.`, `Shared at ${result.time} with this hospital only.`, "#/case/RR-0412/ledger", "View ledger");
+    }
+    return result;
+  }
+
+  /**
+   * Choose a demo state and show its board.
+   *
+   * :param id: A state id.
+   * :return: The board, or {ok: false, reason, field}.
+   */
+  setDemoState(id) {
+    const result = this.desk.setDemoState(id);
+    this.render();
+    return result;
+  }
+
+  // Drawing.
+
+  /**
+   * Draw the whole page for the current route. Does nothing before start().
+   */
+  render() {
+    if (!this.root) {
+      return;
+    }
+    const scrollY = window.scrollY;
+    const sameRoute = this.root.dataset.route === this.route;
+    const state = this.desk.state();
+    const screen = this.screen(state);
+    document.title = `${screen.title} · Referral Relay`;
+    const parts = [
+      this.topBar(),
+      h("div.layout" + (this.view.collapsed ? ".collapsed" : ""), {},
+        this.sidebar(state),
+        h("div.work", {},
+          this.tabs(state),
+          state.tourOpen ? this.tourBar(state) : null,
+          h("main", {id: "main", class: "screen"}, screen.body),
+        ),
+      ),
+      h("div", {id: "toast-slot", "aria-live": "polite"}),
+    ];
+    if (screen.modal) {
+      parts.push(screen.modal);
+    }
+    this.root.replaceChildren(...parts);
+    this.root.dataset.route = this.route;
+    if (sameRoute) {
+      window.scrollTo(0, scrollY);
+    }
+    this.tick();
+    if (screen.modal) {
+      const first = screen.modal.querySelector("[data-autofocus]") || screen.modal.querySelector("button");
+      if (first) {
+        first.focus();
+      }
+    }
+  }
+
+  /**
+   * Give the current route's screen.
+   *
+   * :param state: The saved state.
+   * :return: An object with title, body and an optional modal.
+   */
+  screen(state) {
+    const parts = this.route.replace(/^#\//, "").split("/");
+    const [first, second, third] = parts;
+    if (first === "cases") {
+      return DeskScreens.cases(this, state);
+    }
+    if (first === "new") {
+      return DeskScreens.newReferral(this, state, second || "need");
+    }
+    if (first === "night") {
+      return DeskScreens.night(this, state);
+    }
+    if (first === "case" && second === ClinicData.CASE.ref) {
+      return CaseScreens.screen(this, state, third || "board");
+    }
+    if (first === "case" && second) {
+      return CaseScreens.otherCase(this, state, second);
+    }
+    if (first === "judge") {
+      return NetworkScreens.judge(this, state);
+    }
+    if (first === "network") {
+      return NetworkScreens.screen(this, state, second || "directory");
+    }
+    if (first === "privacy") {
+      return NetworkScreens.privacy(this, state, second || "guard");
+    }
+    return DeskScreens.notFound(this);
+  }
+
+  /**
+   * Draw the top bar.
+   *
+   * :return: The header.
+   */
+  topBar() {
+    const search = h("input", {type: "search", id: "search", placeholder: "Search cases, hospitals, ledger", "aria-label": "Search cases, hospitals and the ledger", value: this.view.query});
+    search.value = this.view.query;
+    const form = h("form.search", {role: "search", onsubmit: (event) => {
+      event.preventDefault();
+      this.view.query = search.value.trim();
+      if (this.route.startsWith("#/cases")) {
+        this.render();
+      } else {
+        location.hash = "#/cases";
+      }
+    }}, icon("search", 16), search);
+    const slow = Object.values(ClinicData.PARTNERS).filter((partner) => partner.slow).length;
+    const fast = Object.keys(ClinicData.PARTNERS).length - slow;
+    return h("header.topbar", {},
+      h("button.icon-button.menu-button", {type: "button", "aria-label": this.view.collapsed ? "Show the menu" : "Hide the menu", "aria-expanded": String(!this.view.collapsed), onclick: () => {
+        this.view.collapsed = !this.view.collapsed;
+        this.render();
+      }}, icon("apps", 18)),
+      h("a.brand", {href: "#/cases"}, h("span.brand-mark", {"aria-hidden": "true"}, "RR"), h("span.brand-name", {}, "Referral Relay")),
+      form,
+      h("a.speed", {href: "#/network/directory", title: "Partner sites answering now"},
+        h("span.bars", {"aria-hidden": "true"}, h("i"), h("i"), h("i"), h("i"), h("i.slow")),
+        h("span", {}, `${fast} fast · ${slow} slow`)),
+      h("a.demo-key", {href: "#/privacy/key"}, icon("key", 14), h("span", {}, "Demo mode · add key")),
+      h("a.icon-button.bell", {href: "#/case/RR-0412/ledger", "aria-label": "Latest replies, in the ledger"}, icon("bell", 18), h("span.dot", {"aria-hidden": "true"})),
+      h("button.icon-button", {type: "button", "aria-label": "Start the demo walkthrough", onclick: () => this.startTour()}, icon("help", 18)),
+      h("div.nurse", {},
+        h("span.avatar", {"aria-hidden": "true"}, ClinicData.NURSE.initials),
+        h("span.nurse-text", {}, h("strong", {}, ClinicData.NURSE.name), h("small", {}, ClinicData.NURSE.role))),
+    );
+  }
+
+  /**
+   * Give a sidebar link's count.
+   *
+   * :param kind: The count's kind.
+   * :return: The number, or null for none.
+   */
+  count(kind) {
+    const state = this.desk.state();
+    if (kind === "open") {
+      return this.visibleCases(state).filter((item) => ClinicData.STATUSES[this.caseStatus(item, state)].open).length;
+    }
+    if (kind === "night") {
+      return ClinicData.CASES.filter((item) => item.shift === "night").length;
+    }
+    if (kind === "ledger") {
+      return this.desk.getLedger().counts.all;
+    }
+    if (kind === "partners") {
+      return Object.keys(ClinicData.PARTNERS).length + 1;
+    }
+    if (kind === "guard") {
+      return 2;
+    }
+    if (kind === "injection") {
+      return 1;
+    }
+    return null;
+  }
+
+  /**
+   * Draw the sidebar.
+   *
+   * :param state: The saved state.
+   * :return: The nav.
+   */
+  sidebar(state) {
+    const groups = ClinicPage.GROUPS.map((group) => {
+      const open = this.view.open[group.id];
+      const current = group.links.some((link) => this.route.startsWith(link.route));
+      const listId = `nav-${group.id}`;
+      return h("div.nav-group" + (current ? ".current" : ""), {},
+        h("button.nav-head", {type: "button", "aria-expanded": String(open), "aria-controls": listId, onclick: () => {
+          this.view.open[group.id] = !open;
+          this.render();
+        }},
+          icon(group.icon, 16),
+          h("span.nav-title", {}, group.title),
+          group.live ? h("span.live", {}, "Live") : null,
+          icon(open ? "chevron_down" : "chevron", 14)),
+        h("ul", {id: listId, hidden: !open}, group.links.map((link) => {
+          const here = this.route === link.route;
+          const number = link.count ? this.count(link.count) : null;
+          return h("li", {}, h("a" + (here ? ".here" : ""), {href: link.route, "aria-current": here ? "page" : false},
+            h("span", {}, link.label),
+            number !== null ? h("span.count", {}, String(number)) : null,
+            link.slow ? h("span.slow-tag", {}, "slow") : null));
+        })),
+      );
+    });
+    const judge = this.route === "#/judge";
+    return h("nav.sidebar", {"aria-label": "Clinic desk"},
+      h("div.clinic-card", {},
+        h("span.clinic-pin", {"aria-hidden": "true"}, icon("pin", 16)),
+        h("span", {}, h("strong", {}, ClinicData.CLINIC.name), h("small", {}, ClinicData.CLINIC.desk))),
+      h("div.nav-groups", {}, groups),
+      h("div.judge-box", {},
+        h("p.caps", {}, "Judge view · see both sides"),
+        h("div.segmented", {role: "group", "aria-label": "Judge view"},
+          h("a" + (judge ? "" : ".on"), {href: "#/cases", "aria-current": judge ? false : "page"}, "Clinic desk"),
+          h("a" + (judge ? ".on" : ""), {href: "#/judge", "aria-current": judge ? "page" : false}, "Hospital A"))),
+      h("p.key-note", {}, icon("lock", 14), h("span", {}, "AI key: your own · sent straight to the provider")),
+      h("button.collapse", {type: "button", onclick: () => {
+        this.view.collapsed = true;
+        this.render();
+      }}, icon("back", 14), "Collapse menu"),
+    );
+  }
+
+  /**
+   * Draw the tabs row.
+   *
+   * :param state: The saved state.
+   * :return: The tabs row.
+   */
+  tabs(state) {
+    const current = ClinicPage.tabRoute(this.route);
+    const items = state.tabs.map((route) => {
+      const ref = route.split("/")[2];
+      const kase = ClinicData.CASES.find((item) => item.ref === ref);
+      const dot = kase ? (this.caseStatus(kase, state) === "waiting" ? "danfo" : "cobalt") : null;
+      return h("li.tab" + (route === current ? ".on" : ""), {},
+        h("a", {href: route, "aria-current": route === current ? "page" : false},
+          dot ? h(`span.tab-dot.${dot}`, {"aria-hidden": "true"}) : null,
+          ClinicPage.tabLabel(route)),
+        h("button.tab-close", {type: "button", "aria-label": `Close tab ${ClinicPage.tabLabel(route)}`, onclick: () => this.closeTab(route)}, icon("x", 12)));
+    });
+    return h("div.tabs", {},
+      h("ul", {"aria-label": "Open tabs"}, items),
+      state.tabs.length ? h("button.close-all", {type: "button", onclick: () => {
+        this.desk.update({tabs: []});
+        this.render();
+      }}, icon("x", 12), "Close all tabs") : null);
+  }
+
+  /**
+   * Draw the demo walkthrough bar.
+   *
+   * :param state: The saved state.
+   * :return: The bar.
+   */
+  tourBar(state) {
+    const steps = ClinicData.TOUR;
+    const index = Math.min(state.tourStep, steps.length - 1);
+    const step = steps[index];
+    const last = index === steps.length - 1;
+    return h("section.tour", {"aria-label": "Demo walkthrough"},
+      icon("play", 14),
+      h("strong.tour-title", {}, "Demo walkthrough"),
+      h("span.tour-dots", {"aria-hidden": "true"}, steps.map((item, i) => h("i" + (i === index ? ".on" : i < index ? ".done" : "")))),
+      h("span.tour-step", {}, `Step ${index + 1} of ${steps.length}`),
+      h("p.tour-text", {"aria-live": "polite"}, h("strong", {}, step.bold), " ", step.text),
+      index > 0 ? h("button.button.small", {type: "button", onclick: () => this.goTour(index - 1)}, "Back") : null,
+      h("button.button.small.dark", {type: "button", onclick: () => last ? this.endTour() : this.goTour(index + 1)}, last ? "Finish" : "Next", icon("arrow", 14)),
+      h("button.link-button", {type: "button", onclick: () => this.endTour()}, "End tour"));
+  }
+
+  /**
+   * Go to a walkthrough step.
+   *
+   * :param index: The step's index.
+   */
+  goTour(index) {
+    this.desk.update({tourStep: index, tourOpen: true});
+    const route = ClinicData.TOUR[index].route;
+    if (location.hash === route) {
+      this.render();
+    } else {
+      location.hash = route;
+    }
+  }
+
+  /**
+   * Start the walkthrough from its first step.
+   */
+  startTour() {
+    this.goTour(0);
+  }
+
+  /**
+   * Close the walkthrough.
+   */
+  endTour() {
+    this.desk.update({tourOpen: false, tourStep: 0});
+    this.render();
+  }
+
+  /**
+   * Give a case's status: the live case follows the demo state.
+   *
+   * :param kase: A row of ClinicData.CASES.
+   * :param state: The saved state.
+   * :return: A status id.
+   */
+  caseStatus(kase, state) {
+    return kase.ref === ClinicData.CASE.ref ? this.desk.caseStatus(state) : kase.status;
+  }
+
+  /**
+   * Give today's cases that are not archived.
+   *
+   * :param state: The saved state.
+   * :return: The cases.
+   */
+  visibleCases(state) {
+    return ClinicData.CASES.filter((item) => !state.archived.includes(item.ref));
+  }
+
+  /**
+   * Show a short message in the corner.
+   *
+   * :param bold: The message's first words.
+   * :param text: The rest.
+   * :param route: An optional route to link to.
+   * :param linkText: The link's text.
+   */
+  toast(bold, text, route = null, linkText = "View") {
+    const slot = document.querySelector("#toast-slot");
+    if (!slot) {
+      return;
+    }
+    clearTimeout(this.toastTimer);
+    const close = h("button.icon-button", {type: "button", "aria-label": "Close message", onclick: () => slot.replaceChildren()}, icon("x", 14));
+    slot.replaceChildren(h("div.toast", {role: "status"},
+      icon("check_circle", 18),
+      h("p", {}, h("strong", {}, bold), " ", text),
+      route ? h("a", {href: route}, linkText) : null,
+      close));
+    this.toastTimer = setTimeout(() => slot.replaceChildren(), 8000);
+  }
+
+  /**
+   * Update the clock and the countdowns once a second, without drawing the page again.
+   */
+  tick() {
+    if (!this.root) {
+      return;
+    }
+    const clock = document.querySelector("#scene-clock");
+    if (clock) {
+      const date = ClinicDesk.dateOf(this.desk.now());
+      clock.textContent = `Lagos · ${date.short} · ${this.desk.sceneTime(false)}`;
+    }
+    const counters = this.root.querySelectorAll("[data-count]");
+    if (!counters.length) {
+      return;
+    }
+    const board = this.desk.getBoard();
+    for (const el of counters) {
+      const kind = el.dataset.count;
+      let seconds = null;
+      if (kind === "bed") {
+        seconds = board.bedHoldSeconds;
+      } else {
+        const row = board.rows.find((item) => item.site === kind);
+        seconds = row ? row.holdSeconds : null;
+      }
+      if (seconds === null) {
+        continue;
+      }
+      if (el.dataset.bar !== undefined) {
+        el.style.width = `${Math.round(100 * seconds / Number(el.dataset.bar))}%`;
+      } else {
+        el.textContent = UI.clock(seconds);
+      }
+    }
+  }
+
+  /**
+   * Close an open modal with Escape.
+   *
+   * :param event: The key event.
+   */
+  onKey(event) {
+    if (event.key === "Escape" && this.route === "#/new/consent") {
+      location.hash = "#/new/sites";
+    }
+  }
+}
+
+/**
+ * Keeps the one page object.
+ */
+export class App {
+  static page = new ClinicPage();
+}
+
+if (typeof document !== "undefined" && document.querySelector) {
+  const root = document.querySelector("#app");
+  if (root) {
+    App.page.start(root);
+  }
+}
