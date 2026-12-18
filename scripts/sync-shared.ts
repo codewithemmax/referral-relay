@@ -4,6 +4,7 @@
 //   sites/<id>/shared/demo-notice.css    from shared/demo-notice.css
 //   sites/<id>/shared/fonts.css          @font-face rules for the site's own fonts
 //   sites/<id>/shared/fonts/<pkg>/...    only the fonts that site uses, with OFL.txt
+//   sites/<id>/shared/desk/*.js          holds and time helpers (hospitals and the blood bank)
 //   sites/<id>/shared/hospital/*.js      the hospitals' shared bed code (hospital sites only)
 //
 //   bun scripts/sync-shared.ts           write the files
@@ -53,6 +54,11 @@ export async function expectedFiles(site: Site): Promise<Map<string, Uint8Array>
     }
   }
   files.set("fonts.css", new TextEncoder().encode(faces.join("\n") + "\n"));
+  if (site.role === "hospital" || site.role === "blood-bank") {
+    for (const name of await readdir(join(SHARED, "desk"))) {
+      files.set(`desk/${name}`, await read(join(SHARED, "desk", name)));
+    }
+  }
   if (site.role === "hospital") {
     for (const name of await readdir(join(SHARED, "hospital"))) {
       files.set(`hospital/${name}`, await read(join(SHARED, "hospital", name)));
