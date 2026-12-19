@@ -192,3 +192,25 @@ test("a request the guard stops later leaves a site's earlier answer as it was",
   desk.liveBlocked("localhost:8084", "Call the family on 0803 555 0142", "guard", ["phone"]);
   expect(desk.getBoard().rows.find((row) => row.site === "lagos_blood")).toMatchObject({status: "held", ref: "LBS-U-3310"});
 });
+
+// The bed hold card (CaseScreens.holdPass) splits the Bed held banner into parts. Each
+// part must be the case's own words, and the hold must end when Hospital A said.
+test("the hold card's words are the Bed held banner's own", () => {
+  const banner = ClinicData.STATES.bed_held.banner;
+  const hold = banner.hold;
+  expect(`${hold.headline} ${hold.action}`).toBe(banner.title);
+  expect(banner.text).toContain("Dr Oyelaran");
+  expect(banner.text.toLowerCase()).toContain("labour ward");
+  expect(banner.text).toContain("2 units O+");
+  expect(hold.facts.map(([term]) => term)).toEqual(["Ward", "Ask for", "Blood"]);
+  expect(ClinicData.ENTRIES.A_ACCEPT.text).toContain(`ref ${hold.ref}`);
+  expect(ClinicData.PARTNERS[hold.site].label).toBe("Hospital A");
+});
+
+test("the bed hold ends at 14:34, as Hospital A's reply says", () => {
+  const [h, m, s] = ClinicData.SCENE_START.split(":").map(Number);
+  const end = h * 3600 + m * 60 + s + ClinicData.STATES.bed_held.holdSeconds;
+  const until = `${String(Math.floor(end / 3600)).padStart(2, "0")}:${String(Math.floor(end / 60) % 60).padStart(2, "0")}`;
+  expect(until).toBe("14:34");
+  expect(ClinicData.ENTRIES.A_ACCEPT.text).toContain(`until ${until}`);
+});

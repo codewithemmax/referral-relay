@@ -313,11 +313,38 @@ dialog.confirm form { display: grid; gap: 12px; }
 .state-switch { max-width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .state-switch .caps { color: var(--rr-ink-2); }
 .board-page, .ledger-page, .handover-page, .ask-page { display: grid; gap: 20px; }
-.banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; padding: 18px 20px; border: 1px solid var(--rr-line); border-left-width: 4px; border-radius: var(--rr-radius-lg); background: var(--rr-white); }
-.banner.cobalt { border-color: var(--rr-cobalt-line); border-left-color: var(--rr-cobalt); background: var(--rr-cobalt-wash); }
-.banner.danfo { border-color: var(--rr-danfo-line); border-left-color: var(--rr-danfo); background: var(--rr-danfo-tint); }
-.banner.muted { border-left-color: var(--rr-ink-3); background: var(--rr-sand-2); }
-.banner.ink { border-color: var(--rr-ink); border-left-color: var(--rr-ink); border-style: dashed; background: var(--rr-white); }
+/* Banners: one shape for every state, a uniform 1 px border and a 20 px radius. The tone
+   still says the state: cobalt held, danfo waiting, sand declined, dashed ink blocked. */
+.banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; padding: 20px 22px; border: 1px solid var(--rr-line); border-radius: 20px; background: var(--rr-white); }
+.banner.cobalt { border-color: var(--rr-cobalt-line); background: var(--rr-cobalt-wash); }
+.banner.danfo { border-color: var(--rr-danfo-line); background: var(--rr-danfo-tint); }
+.banner.muted { border-color: var(--rr-line-2); background: var(--rr-sand-2); }
+.banner.ink { border-color: var(--rr-ink); border-style: dashed; background: var(--rr-white); }
+.banner .hold-tile { border-radius: 14px; }
+
+/* The bed hold as a boarding pass: the card, a dashed tear line with two notches the
+   page's colour, and the ink stub with the real time left on the hold. */
+.hold-pass { --pass-page: var(--rr-sheet); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 0; padding: 0; overflow: hidden; border: 1px solid var(--rr-line); background: var(--rr-white); }
+.pass-main { display: grid; gap: 8px; align-content: start; padding: 22px 24px; }
+.pass-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--rr-text-2); font-size: var(--rr-size-ui); }
+.hold-pass h2 { font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--rr-ink); }
+.pass-action { margin-top: -4px; color: var(--rr-cobalt); font-size: var(--rr-size-lead); font-weight: 600; }
+.pass-facts { display: flex; flex-wrap: wrap; margin: 6px 0 4px; }
+.pass-facts > div { display: grid; gap: 4px; padding: 0 20px; border-left: 1px solid var(--rr-line-soft); }
+.pass-facts > div:first-child { padding-left: 0; border-left: 0; }
+.pass-facts dt { color: var(--rr-text-2); font-size: var(--rr-size-sm); }
+.pass-facts dd { margin: 0; color: var(--rr-ink); font-size: var(--rr-size-ui); font-weight: 700; }
+.hold-pass .banner-actions { margin-top: 6px; }
+.pass-stub { position: relative; display: grid; align-content: center; gap: 10px; padding: 22px 26px; border-left: 2px dashed var(--rr-board-line); background: var(--rr-board); color: var(--rr-board-text); }
+.pass-stub::before, .pass-stub::after { content: ""; position: absolute; left: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--pass-page); }
+.pass-stub::before { top: -12px; }
+.pass-stub::after { bottom: -12px; }
+.pass-label { color: var(--rr-board-muted); font-size: var(--rr-size-ui); }
+.pass-clock { color: var(--rr-danfo); font: 700 52px/1 var(--rr-num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.pass-bar { display: block; height: 5px; overflow: hidden; border-radius: 3px; background: var(--rr-board-line); }
+.pass-bar i { display: block; height: 100%; border-radius: 3px; background: var(--rr-danfo); }
+.pass-until { color: var(--rr-board-muted); font-size: var(--rr-size-sm); }
+.pass-until strong { color: var(--rr-board-text); font-weight: 600; }
 .banner-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: var(--rr-radius); color: var(--rr-cobalt); background: var(--rr-white); }
 .banner.danfo .banner-icon { color: var(--rr-danfo-ink); } .banner.muted .banner-icon, .banner.ink .banner-icon { color: var(--rr-ink); }
 .banner-body { display: grid; gap: 6px; }
@@ -595,6 +622,19 @@ dialog.confirm form { display: grid; gap: 12px; }
   .agent-status { padding: 0; }
 }
 @media (max-width: 760px) {
+  /* Phones: the stub on top, the tear line across, notches at its two ends. */
+  .hold-pass { grid-template-columns: minmax(0, 1fr); }
+  .pass-stub { order: -1; padding: 20px 22px; border-left: 0; border-bottom: 2px dashed var(--rr-board-line); }
+  .pass-stub::before, .pass-stub::after { top: auto; bottom: -12px; }
+  .pass-stub::before { left: -12px; }
+  .pass-stub::after { left: auto; right: -12px; }
+  .pass-clock { position: absolute; top: 16px; right: 22px; font-size: 44px; }
+  .pass-label { min-height: 44px; display: flex; align-items: center; }
+  .pass-facts { display: grid; gap: 10px; }
+  .pass-facts > div { display: flex; justify-content: space-between; padding: 0; border-left: 0; }
+  .pass-facts dd { text-align: right; }
+  .hold-pass .banner-actions { display: grid; }
+  .hold-pass .banner-actions .button { width: 100%; }
   .entry-more { min-height: 44px; }
   /* Phones: the menu is a drawer over the page. The demo notice stays above it. */
   .drawer-open .demo-notice { position: fixed; z-index: 80; top: 0; left: 0; right: 0; }
@@ -616,7 +656,9 @@ dialog.confirm form { display: grid; gap: 12px; }
   .topbar, .sidebar, .tabs, .tour, .subnav, .heading-actions, .banner-actions, #toast-slot, .skip-link, .scene-clock, .form-actions, .share-card { display: none !important; }
   .layout { display: block; }
   .screen { background: none; padding: 0; }
-  .departures, .hold-tile, .preview, .sheet-head { background: none; color: var(--rr-ink); border: 1px solid var(--rr-ink); }
+  .departures, .hold-tile, .preview, .sheet-head, .pass-stub { background: none; color: var(--rr-ink); border: 1px solid var(--rr-ink); }
+  .pass-label, .pass-until, .pass-until strong, .pass-clock { color: var(--rr-ink); }
+  .pass-stub::before, .pass-stub::after { display: none; }
   .dep-head { background: none; }
   .dep-head h2 { color: var(--rr-ink); }
   .handover-page { grid-template-columns: 1fr; }
