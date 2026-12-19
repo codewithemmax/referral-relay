@@ -664,12 +664,36 @@ export class ClinicPage {
     return h("section.tour", {"aria-label": "Demo walkthrough"},
       icon("play", 14),
       h("strong.tour-title", {}, "Demo walkthrough"),
-      h("span.tour-dots", {"aria-hidden": "true"}, steps.map((item, i) => h("i" + (i === index ? ".on" : i < index ? ".done" : "")))),
+      this.tourDots(steps.length, index),
       h("span.tour-step", {}, `Step ${index + 1} of ${steps.length}`),
       h("p.tour-text", {"aria-live": "polite"}, h("strong", {}, step.bold), " ", step.text),
       index > 0 ? h("button.button.small", {type: "button", onclick: () => this.goTour(index - 1)}, "Back") : null,
       h("button.button.small.dark", {type: "button", onclick: () => last ? this.endTour() : this.goTour(index + 1)}, last ? "Finish" : "Next", icon("arrow", 14)),
       h("button.link-button", {type: "button", onclick: () => this.endTour()}, "End tour"));
+  }
+
+  /**
+   * Draw the walkthrough progress dots. The page is redrawn on every step, so
+   * the dots start at the last step shown and move to the new one after a
+   * paint. That lets the CSS transitions run.
+   *
+   * :param count: How many steps there are.
+   * :param index: The current step's index.
+   * :return: The dots.
+   */
+  tourDots(count, index) {
+    const from = this.shownTourStep ?? index;
+    this.shownTourStep = index;
+    const mark = (dots, at) => dots.forEach((dot, i) => {
+      dot.classList.toggle("on", i === at);
+      dot.classList.toggle("done", i < at);
+    });
+    const dots = Array.from({length: count}, () => h("i"));
+    mark(dots, from);
+    if (from !== index) {
+      requestAnimationFrame(() => requestAnimationFrame(() => mark(dots, index)));
+    }
+    return h("span.tour-dots", {"aria-hidden": "true"}, dots);
   }
 
   /**
@@ -699,6 +723,7 @@ export class ClinicPage {
    */
   endTour() {
     this.desk.update({tourOpen: false, tourStep: 0});
+    this.shownTourStep = undefined;
     this.render();
   }
 

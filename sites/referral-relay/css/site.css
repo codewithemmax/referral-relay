@@ -91,7 +91,7 @@ button, input, select { font: inherit; color: inherit; }
 .tour { position: relative; z-index: 45; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--rr-danfo-line); background: var(--rr-danfo-tint); color: var(--rr-danfo-ink); }
 .tour-title { color: var(--rr-ink); }
 .tour-dots { display: inline-flex; gap: 4px; }
-.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--rr-danfo-line); }
+.tour-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--rr-danfo-line); transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.35s ease; }
 .tour-dots i.done { background: var(--rr-ink); }
 .tour-dots i.on { width: 26px; border-radius: 4px; background: var(--rr-ink); }
 .tour-step { font: 600 var(--rr-size-sm) var(--rr-mono); color: var(--rr-danfo-ink-2); }
@@ -485,4 +485,4 @@ dialog.confirm form { display: grid; gap: 12px; }
   .departures, .hold-tile, .preview, .sheet-head { background: none; color: var(--rr-ink); border: 1px solid var(--rr-ink); }
   .handover-page { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .tour-dots i { transition: none; } }
