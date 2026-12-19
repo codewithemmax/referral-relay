@@ -507,17 +507,25 @@ export class ClinicPage {
   }
 
   /**
-   * Put a sliding highlight behind the chosen pill in each pill group. The page
+   * The groups with one chosen item that get a sliding highlight: filter pills, the
+   * case's tabs (Board, Ledger...) and the segmented switches (demo state, judge view).
+   */
+  static SLIDERS = ".pills, .case-tabs, .segmented";
+
+  /**
+   * Put a sliding highlight behind the chosen item in each group of SLIDERS. The page
    * is redrawn on every click, so the highlight starts where it was last drawn
-   * for that group and moves to the new pill, which lets the CSS transition run.
+   * for that group and moves to the new item, which lets the CSS transition run.
    *
    * :param animate: Whether to slide from the last spot or jump straight there.
    */
   slidePills(animate) {
     this.pillSpots ??= new Map();
-    for (const group of this.root.querySelectorAll(".pills")) {
-      const on = group.querySelector(".pill.on");
-      if (!on) {
+    for (const group of this.root.querySelectorAll(ClinicPage.SLIDERS)) {
+      const on = group.querySelector(":scope > .on");
+      // A hidden group (the judge view in a closed menu) measures 0 x 0: leave its
+      // last spot alone, so it does not grow from the corner when it shows again.
+      if (!on || on.offsetParent === null) {
         continue;
       }
       let slider = group.querySelector(".pill-slider");
@@ -527,7 +535,13 @@ export class ClinicPage {
         group.classList.add("sliding");
       }
       // Measure after "sliding" makes the group the pills' offset parent.
-      const key = group.getAttribute("aria-label");
+      // The group's own name, so each group remembers its own last spot. The demo-state
+      // switch is named by its wrapper, the same on the board and the ledger.
+      const named = group.matches("[aria-label]") ? group : group.closest(".state-switch");
+      const key = named ? named.getAttribute("aria-label") || named.getAttribute("aria-labelledby") : null;
+      if (!key) {
+        continue;
+      }
       const spot = {x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight};
       const place = ({x, y, w, h: height}) => {
         slider.style.transform = `translate(${x}px, ${y}px)`;
