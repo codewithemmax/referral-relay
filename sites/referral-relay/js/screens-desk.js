@@ -487,19 +487,27 @@ export class DeskScreens {
       location.hash = "#/case/RR-0412/board";
       page.toast(`You agreed at ${result.time}.`, "The board shows the replies.", "#/case/RR-0412/ledger", "View ledger");
     };
+    // A routing slip: who it goes to, the exact words, and what stays behind.
+    const near = text.length > RequestText.MAX - 15;
+    const kept = ["Name", "Phone", "Address", "Cover number"];
     return h("div.scrim", {},
-      h("div.modal", {role: "dialog", "aria-modal": "true", "aria-labelledby": "consent-title", "aria-describedby": "consent-lead"},
+      h("div.modal.slip", {role: "dialog", "aria-modal": "true", "aria-labelledby": "consent-title", "aria-describedby": "consent-lead"},
         h("a.icon-button.modal-close", {href: "#/new/sites", "aria-label": "Close and go back"}, icon("x", 18)),
-        h("span.modal-icon", {"aria-hidden": "true"}, icon("send", 20)),
+        h("p.slip-ref", {}, ClinicData.CASE.ref),
         h("h2", {id: "consent-title"}, `Send this request to ${chosen.length} ${many}?`),
-        h("p", {id: "consent-lead"}, "Nothing leaves the clinic until you agree. Each hospital gets the same text."),
-        h("ul.site-chips", {"aria-label": "Hospitals"}, chosen.map((id) => h("li", {}, icon("pin", 13), ClinicData.PARTNERS[id].short))),
-        h("p.caps-label", {}, "Exact text they receive"),
-        h("blockquote.exact", {}, text),
-        h("p.mono.small", {}, `${text.length} of ${RequestText.MAX} characters`),
-        h("div.grid-2.notes", {},
-          h("div", {}, h("strong", {}, "Not included"), h("p", {}, "Name, phone, address, cover number")),
-          h("div", {}, h("strong", {}, "Next"), h("p", {}, "Blood bank and insurer get their own card after a hospital accepts"))),
+        h("p.slip-lead", {id: "consent-lead"}, "Nothing leaves the clinic until you agree. Each hospital gets the same text."),
+        h("ol.slip-route", {"aria-label": "Hospitals"}, chosen.map((id) => {
+          const partner = ClinicData.PARTNERS[id];
+          return h("li", {}, h("span.slip-code", {}, partner.code), h("span.slip-name", {}, partner.short), partner.travel ? h("span.slip-travel", {}, `${partner.travel} min`) : null);
+        })),
+        h("section.slip-text", {"aria-labelledby": "slip-text-title"},
+          h("h3", {id: "slip-text-title"}, "Exact text they receive"),
+          h("blockquote.exact", {}, text),
+          h("p.slip-count" + (near ? ".near" : ""), {}, `${text.length} of ${RequestText.MAX} characters`)),
+        h("section.slip-kept", {"aria-labelledby": "slip-kept-title"},
+          h("h3", {id: "slip-kept-title"}, "Not included"),
+          h("ul", {}, kept.map((item) => h("li", {}, h("span", {}, item), h("span.slip-bar", {"aria-hidden": "true"}), h("span.slip-removed", {}, "kept at the clinic"))))),
+        h("p.slip-next", {}, h("strong", {}, "Next: "), "Blood bank and insurer get their own card after a hospital accepts"),
         h("div.modal-actions", {},
           h("a.button", {href: "#/new"}, "Edit request"),
           h("button.button.primary", {type: "button", "data-autofocus": "1", onclick: send}, icon("send", 16), `Send to ${chosen.length} ${many}`))));

@@ -94,6 +94,8 @@ export class ClinicPage {
     window.addEventListener("storage", this.render.bind(this));
     document.addEventListener("keydown", this.onKey.bind(this));
     window.addEventListener("message", this.onHandoverMessage.bind(this));
+    window.addEventListener("scroll", () => this.placeModal(), {passive: true});
+    window.addEventListener("resize", () => this.placeModal());
     // The demo notice's "See how it works" (shared/demo-notice.js) starts the walkthrough.
     document.addEventListener("demo-notice:how", () => this.startTour());
     setInterval(this.tick.bind(this), 1000);
@@ -480,12 +482,28 @@ export class ClinicPage {
       window.scrollTo(0, scrollY);
     }
     this.tick();
+    this.placeModal();
     if (screen.modal) {
       const first = screen.modal.querySelector("[data-autofocus]") || screen.modal.querySelector("button");
       if (first) {
-        first.focus();
+        // Focus without scrolling, so a short screen still opens the modal at its title.
+        first.focus({preventScroll: true});
       }
     }
+  }
+
+  /**
+   * Start an open modal below the walkthrough bar, which stays above the scrim so its
+   * Back and Next still work. With no bar on screen, the modal is centred as before.
+   */
+  placeModal() {
+    const scrim = this.root && this.root.querySelector(".scrim");
+    if (!scrim) {
+      return;
+    }
+    const tour = this.root.querySelector(".tour");
+    const bottom = tour ? tour.getBoundingClientRect().bottom : 0;
+    scrim.style.setProperty("--rr-modal-top", `${Math.max(0, Math.round(bottom + 16))}px`);
   }
 
   /**
