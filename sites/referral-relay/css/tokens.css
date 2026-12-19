@@ -55,7 +55,10 @@
   --rr-vermilion-tint: #FBE4DD;
 
   /* Type */
-  --rr-font: "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rr-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Timers, money, counts and references. Always with tabular-nums (.num, .mono). */
+  --rr-num: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  /* Quoted request text (ledger, consent card) and code only. */
   --rr-mono: "Overpass Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --rr-size-xs: 11px;
   --rr-size-sm: 12.5px;
