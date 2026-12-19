@@ -61,8 +61,8 @@ once a hospital has accepted. Each answer appears on a departures board for beds
    timeout, Blocked request, Injection blocked and Live run.
 4. In **Ask the desk**, try "Ask the hospitals for a bed for case RR-0412." Then try
    "Give me her phone number."
-5. **Ledger**: in Live run, each entry has its trace, which you can save as JSON, and the
-   agent's cost.
+5. **Ledger**: in Live run, each entry's trace and the agent's cost are under **Details**.
+   You can save the trace there as JSON.
 6. **Partner network**: the network directory (each site's status, read live from its
    manifest) and our agent card beside the real manifest.
 

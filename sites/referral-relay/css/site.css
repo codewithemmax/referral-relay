@@ -392,7 +392,24 @@ dialog.confirm form { display: grid; gap: 12px; }
 .entry-body { display: grid; gap: 4px; }
 .entry-text { font: 400 var(--rr-size-ui)/1.6 var(--rr-mono); }
 .entry-note { color: var(--rr-text-2); font-size: var(--rr-size-sm); }
-.entry-meta { color: var(--rr-text-3); font-size: var(--rr-size-xs); }
+/* Details: what used to be each entry's muted line, closed by default. It sits in the
+   entry's text column, so the dot and the line beside it never move. */
+.entry-details { margin-top: 2px; }
+.entry-more { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; box-sizing: border-box; padding: 0; border-radius: var(--rr-radius-sm); color: var(--rr-text-2); font: 600 13px/1 var(--rr-font); list-style: none; cursor: pointer; }
+.entry-more::-webkit-details-marker { display: none; }
+.entry-more::marker { content: ""; }
+.entry-more:hover { color: var(--rr-ink); }
+.entry-more:focus-visible { outline: none; box-shadow: var(--rr-focus); }
+.entry-more .icon { transition: transform 0.2s ease; }
+.entry-details[open] > .entry-more .icon { transform: rotate(180deg); }
+.entry-facts { display: grid; gap: 6px; margin: 4px 0 0; padding: 10px 12px; border-top: 1px solid var(--rr-line); border-radius: var(--rr-radius-lg); background: var(--rr-sand-2); }
+.entry-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.entry-facts dt { color: var(--rr-text-2); font-size: 13px; }
+.entry-facts dd { margin: 0; color: var(--rr-ink); font: 500 13px/1.4 var(--rr-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.entry-trace { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.entry-trace .trace-link { font: 600 13px/1.4 var(--rr-font); }
+.expand-row { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
+.expand-row .link-button { padding: 6px 4px; font-size: 13px; }
 .trace-link { padding: 0; border: 0; background: none; color: var(--rr-cobalt); font: inherit; text-decoration: underline; cursor: pointer; }
 .latest .card-head a { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .ledger-page { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
@@ -576,6 +593,7 @@ dialog.confirm form { display: grid; gap: 12px; }
   .agent-status { padding: 0; }
 }
 @media (max-width: 760px) {
+  .entry-more { min-height: 44px; }
   /* Phones: the menu is a drawer over the page. The demo notice stays above it. */
   .drawer-open .demo-notice { position: fixed; z-index: 80; top: 0; left: 0; right: 0; }
   .layout, .layout.collapsed { grid-template-columns: minmax(0, 1fr); }
@@ -601,4 +619,4 @@ dialog.confirm form { display: grid; gap: 12px; }
   .dep-head h2 { color: var(--rr-ink); }
   .handover-page { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .tour-dots i, .pill-slider, .sliding > :not(.pill-slider), .pills.sliding .count { transition: none; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .tour-dots i, .pill-slider, .sliding > :not(.pill-slider), .pills.sliding .count, .entry-more .icon { transition: none; } }
