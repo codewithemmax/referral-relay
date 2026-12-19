@@ -614,8 +614,6 @@ export class ClinicPage {
         location.hash = "#/cases";
       }
     }}, icon("search", 16), search);
-    const slow = Object.values(ClinicData.PARTNERS).filter((partner) => partner.slow).length;
-    const fast = Object.keys(ClinicData.PARTNERS).length - slow;
     return h("header.topbar", {},
       h("button.icon-button.menu-button", {type: "button", "aria-label": this.view.collapsed ? "Show the menu" : "Hide the menu", "aria-expanded": String(!this.view.collapsed), onclick: () => {
         this.view.collapsed = !this.view.collapsed;
@@ -627,9 +625,6 @@ export class ClinicPage {
       }}, icon("apps", 18)),
       h("a.brand", {href: "#/cases"}, h("img.brand-mark", {src: "./img/mark.svg", alt: "", width: 30, height: 30}), h("span.brand-name", {}, "Referral Relay")),
       form,
-      h("a.speed", {href: "#/network/directory", title: "Partner sites answering now"},
-        h("span.bars", {"aria-hidden": "true"}, h("i"), h("i"), h("i"), h("i"), h("i.slow")),
-        h("span", {}, `${fast} fast · ${slow} slow`)),
       h("a.demo-key", {href: "#/privacy/key"}, icon("key", 14), h("span", {}, this.assistant.key ? "Your key · connected" : "Demo mode · add key")),
       h("a.icon-button.bell", {href: "#/case/RR-0412/ledger", "aria-label": "Latest replies, in the ledger"}, icon("bell", 18), h("span.dot", {"aria-hidden": "true"})),
       h("button.icon-button", {type: "button", "aria-label": "Start the demo walkthrough", onclick: () => this.startTour()}, icon("help", 18)),
