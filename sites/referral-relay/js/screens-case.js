@@ -158,8 +158,10 @@ export class CaseScreens {
       .filter(([, rows]) => rows.length);
     const ledger = page.getLedger();
     const latest = ledger.entries.slice(-3).reverse();
+    const heldRow = CaseScreens.heldBy(board);
+    const pass = banner.hold && timer && heldRow ? CaseScreens.holdPass(page, banner, heldRow, board) : null;
     return h("div.board-page", {},
-      h(`section.banner.${banner.tone}`, {"aria-labelledby": "banner-title"},
+      pass || h(`section.banner.${banner.tone}`, {"aria-labelledby": "banner-title"},
         h("span.banner-icon", {"aria-hidden": "true"}, icon(banner.tone === "cobalt" ? "check_circle" : banner.tone === "danfo" ? "clock" : banner.tone === "muted" ? "x_circle" : "shield", 20)),
         h("div.banner-body", {},
           h("p.caps", {}, banner.kicker),
@@ -244,6 +246,38 @@ export class CaseScreens {
       h("div.dep-card-head", {}, h("strong", {}, row.label), badge(label, tone)),
       h("p.dep-card-place", {}, CaseScreens.depPlace(row)),
       h("div.dep-card-row", {}, h("p.dep-reason", {}, row.reason), CaseScreens.depHold(row)));
+  }
+
+  /**
+   * Draw the bed hold as a boarding pass: what is held and what to do on the left, and
+   * the real time left on the hold as the ticket stub. The stub ticks through
+   * data-count, as the board's clocks do; screen readers get its fixed label instead.
+   *
+   * :param page: The page object.
+   * :param banner: The banner, with its hold.
+   * :param row: The board row of the hospital holding the bed.
+   * :param board: The board.
+   * :return: The section.
+   */
+  static holdPass(page, banner, row, board) {
+    const hold = banner.hold;
+    const partner = ClinicData.PARTNERS[hold.site];
+    const left = board.bedHoldSeconds;
+    const start = row.holdStart || left || 1;
+    const until = page.desk.sceneTime(false, left);
+    const minutes = Math.max(1, Math.round(left / 60));
+    return h("section.banner.hold-pass", {"aria-labelledby": "banner-title"},
+      h("div.pass-main", {},
+        h("p.pass-top", {}, badge("Bed held", "cobalt"), h("span", {}, `${partner.name} · ${partner.travel} min away`)),
+        h("h2", {id: "banner-title"}, hold.headline),
+        h("p.pass-action", {}, hold.action),
+        h("dl.pass-facts", {}, hold.facts.map(([term, value]) => h("div", {}, h("dt", {}, term), h("dd", {}, value)))),
+        h("div.banner-actions", {}, CaseScreens.bannerActions(page, banner.actions))),
+      h("div.pass-stub", {role: "timer", "aria-live": "off", "aria-label": `Bed held for ${minutes} ${minutes === 1 ? "minute" : "minutes"}`},
+        h("p.pass-label", {"aria-hidden": "true"}, "Bed held for"),
+        h("p.pass-clock", {"aria-hidden": "true", "data-count": "bed"}, UI.clock(left)),
+        h("span.pass-bar", {"aria-hidden": "true"}, h("i", {"data-count": "bed", "data-bar": String(start), style: `width:${Math.round(100 * left / start)}%`})),
+        h("p.pass-until", {}, "Until ", h("strong.num", {}, until), " · ref ", h("strong.num", {}, hold.ref))));
   }
 
   /**

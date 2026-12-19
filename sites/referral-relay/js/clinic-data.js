@@ -144,7 +144,9 @@ export class ClinicData {
   static STATES = {
     bed_held: {
       caseStatus: "held",
-      banner: {tone: "cobalt", kicker: "Bed held · Ikoyi Teaching Hospital", title: "Hospital A is holding a maternity bed. Send the ambulance now.", text: "Ask for Dr Oyelaran at the labour ward. The blood bank is holding 2 units O+ for this hospital.", actions: ["confirm", "ask"]},
+      banner: {tone: "cobalt", kicker: "Bed held · Ikoyi Teaching Hospital", title: "Hospital A is holding a maternity bed. Send the ambulance now.", text: "Ask for Dr Oyelaran at the labour ward. The blood bank is holding 2 units O+ for this hospital.", actions: ["confirm", "ask"],
+        // The same words, split for the hold card. The ref is Hospital A's (its reply, A_ACCEPT).
+        hold: {site: "ikoyi_teaching", ref: "IKT-H-4821", headline: "Hospital A is holding a maternity bed.", action: "Send the ambulance now.", facts: [["Ward", "Labour ward"], ["Ask for", "Dr Oyelaran"], ["Blood", "2 units O+ held"]]}},
       holdSeconds: 1640,
       rows: {
         ikoyi_teaching: {status: "accepted", reason: "Maternity bed held, ref IKT-H-4821. O+ blood on hand.", hold: "bed"},
