@@ -180,7 +180,9 @@ its OFL licence). Each site deploys alone, so it holds its own copy in
 bun run sync
 ```
 
-and commit the result. `bun test` fails while a copy is stale. To fetch the fonts again:
+and commit the result. `bun test` fails while a copy is stale. A font in `sites.config.ts`
+can carry `metrics` (ascent and descent overrides), written into `fonts.css`, when its own
+metrics put text off the middle of buttons and badges; Overpass does. To fetch the fonts again:
 
 ```bash
 bun run fonts

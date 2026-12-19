@@ -50,6 +50,7 @@ export async function expectedFiles(site: Site): Promise<Map<string, Uint8Array>
           "  font-display: swap;",
           `  src: url("./fonts/${font.pkg}/${font.pkg}-${subset}-${weight}-normal.woff2") format("woff2");`,
           `  unicode-range: ${RANGES[subset]};`,
+          ...(font.metrics ? [`  ascent-override: ${font.metrics.ascent}%;`, `  descent-override: ${font.metrics.descent}%;`] : []),
           "}",
         );
       }
