@@ -62,6 +62,8 @@ export class ClinicPage {
       caseFilter: "all",
       selected: new Set(),
       ledgerFilter: "all",
+      // Ledger entries whose Details are open, by CaseScreens.entryKey. Kept across redraws.
+      details: new Set(),
       // On a phone the menu starts folded, so the case comes first.
       collapsed: typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches,
       open: {desk: true, case: true, network: false, privacy: false},

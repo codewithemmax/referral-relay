@@ -2,7 +2,7 @@
 // handover. Each returns {title, body}. Every fact on them comes from the clinic desk's
 // rules (getCase, getBoard, getLedger), the same data the site actions give the agent.
 import { ClinicData } from "./clinic-data.js";
-import { PrivacyGuard } from "./request-text.js";
+import { PrivacyGuard, RequestText } from "./request-text.js";
 import { DeskScreens } from "./screens-desk.js";
 import { UI, badge, h, icon } from "./ui.js";
 
@@ -288,24 +288,114 @@ export class CaseScreens {
    */
   static entry(entry, page, short = false) {
     const [label, tone, badgeTone, word] = CaseScreens.KINDS[entry.kind];
+    const mask = (text) => PrivacyGuard.mask(String(text), ClinicData.CASE.kept);
     const struck = entry.kind === "blocked" || entry.kind === "quarantined";
     const time = entry.time === "now" ? page.desk.sceneTime(true) : entry.time;
-    const waited = entry.kind === "waiting" || entry.kind === "timeout";
-    const meta = [entry.latency && !waited ? `answered in ${entry.latency}` : null, entry.kind === "timeout" ? `waited ${entry.latency}` : null, entry.characters ? `${entry.characters} characters` : null, short || !entry.tokens ? null : `${entry.tokens.toLocaleString("en-GB")} tokens`, short ? null : entry.cost ? `cost ${entry.cost}` : null].filter(Boolean);
-    // A live entry's trace is a span in this tab's runtime trace, so it can be saved.
-    const live = entry.trace && /^s\d+$/.test(entry.trace);
-    const trace = short || !entry.trace ? null : live
-      ? h("button.trace-link.mono", {type: "button", onclick: () => page.downloadTrace(entry.trace), "aria-label": `Save trace ${entry.trace} as a file`}, `trace ${entry.trace}`)
-      : `trace ${entry.trace}`;
+    const details = CaseScreens.entryDetails(entry, page, short);
+    const key = CaseScreens.entryKey(entry);
+    const panelId = `details-${key.replace(/[^a-z0-9]+/gi, "-")}${short ? "-short" : ""}`;
     return h(`li.entry.${tone}`, {},
       h("p.entry-time.mono", {}, time),
       h("span.entry-dot", {"aria-hidden": "true"}),
       h("div.entry-body", {},
-        h("p.entry-head", {}, badge(label, badgeTone), h("strong", {}, ` ${word} ${entry.party}`)),
-        struck ? h("p.entry-text.struck", {}, h("span.visually-hidden", {}, entry.kind === "blocked" ? "Not sent: " : "Quarantined, not acted on: "), entry.text) : h("p.entry-text", {}, entry.text),
-        entry.note ? h("p.entry-note", {}, entry.note) : null,
-        meta.length || trace ? h("p.entry-meta.mono", {}, meta.join(" · "), meta.length && trace ? " · " : null, trace) : null));
+        h("p.entry-head", {}, badge(label, badgeTone), h("strong", {}, ` ${word} ${mask(entry.party)}`)),
+        struck ? h("p.entry-text.struck", {}, h("span.visually-hidden", {}, entry.kind === "blocked" ? "Not sent: " : "Quarantined, not acted on: "), mask(entry.text)) : h("p.entry-text", {}, mask(entry.text)),
+        entry.note ? h("p.entry-note", {}, mask(entry.note)) : null,
+        details.length ? CaseScreens.detailsToggle(page, key, panelId, details, short) : null));
   }
+
+  /**
+   * Name a ledger entry, so its Details stay open across redraws.
+   *
+   * :param entry: The entry.
+   * :return: The key.
+   */
+  static entryKey(entry) {
+    return `${entry.time}|${entry.kind}|${entry.party}`;
+  }
+
+  /**
+   * Give an entry's Details rows: what used to be its muted line, each as [label, value].
+   * Every string is masked before it is drawn.
+   *
+   * :param entry: The entry.
+   * :param page: The page object.
+   * :param short: True on the board's preview, which leaves out the cost and trace.
+   * :return: The rows. Empty when the entry has none, so it shows no toggle.
+   */
+  static entryDetails(entry, page, short) {
+    const mask = (text) => PrivacyGuard.mask(String(text), ClinicData.CASE.kept);
+    const waited = entry.kind === "waiting" || entry.kind === "timeout";
+    const rows = [];
+    if (entry.characters) {
+      rows.push(["Characters", `${entry.characters} of ${RequestText.MAX}`]);
+    }
+    if (entry.latency && !waited) {
+      rows.push(["Answered in", mask(entry.latency)]);
+    }
+    if (entry.latency && entry.kind === "timeout") {
+      rows.push(["Waited", mask(entry.latency)]);
+    }
+    if (!short && entry.cost) {
+      rows.push(["Cost", mask(entry.cost)]);
+    }
+    // Tokens only for a visitor's own key: the demo script is free and its count means nothing.
+    if (!short && entry.tokens && entry.cost !== "$0.0000") {
+      rows.push(["Tokens", entry.tokens.toLocaleString("en-GB")]);
+    }
+    if (!short && entry.trace) {
+      // A live entry's trace is a span in this tab's runtime trace, so it can be saved.
+      const id = mask(entry.trace);
+      const live = /^s\d+$/.test(entry.trace);
+      rows.push(["Trace", h("span.entry-trace", {}, h("span", {}, id), live ? h("button.trace-link", {type: "button", onclick: () => page.downloadTrace(entry.trace), "aria-label": `Save trace ${id} as a file`}, "Save trace") : null)]);
+    }
+    return rows;
+  }
+
+  /**
+   * Draw an entry's Details: a native disclosure, closed until the nurse opens it.
+   *
+   * :param page: The page object.
+   * :param key: The entry's key.
+   * :param panelId: The panel's id.
+   * :param rows: The rows from entryDetails.
+   * :param short: True on the board's preview.
+   * :return: The details element.
+   */
+  static detailsToggle(page, key, panelId, rows, short) {
+    const open = !short && page.view.details.has(key);
+    const el = h("details.entry-details", {open: open, "data-key": key},
+      h("summary.entry-more", {}, h("span", {}, "Details"), icon("chevron_down", 14)),
+      h("dl.entry-facts", {id: panelId}, rows.map(([label, value]) => h("div", {}, h("dt", {}, label), h("dd", {}, value)))));
+    if (!short) {
+      el.addEventListener("toggle", () => {
+        if (el.open) {
+          page.view.details.add(key);
+        } else {
+          page.view.details.delete(key);
+        }
+        CaseScreens.syncExpandAll(el.closest(".ledger-card"));
+      });
+    }
+    return el;
+  }
+
+  /**
+   * Label the ledger's "Expand all" button for what it will do next.
+   *
+   * :param card: The ledger card.
+   */
+  static syncExpandAll(card) {
+    const button = card && card.querySelector(".expand-all");
+    if (!button) {
+      return;
+    }
+    const all = [...card.querySelectorAll(".timeline details.entry-details")];
+    const every = all.length > 0 && all.every((item) => item.open);
+    button.textContent = every ? "Collapse all" : "Expand all";
+    button.setAttribute("aria-expanded", String(every));
+  }
+
 
   /**
    * The ledger: every message that crossed the line.
@@ -337,11 +427,23 @@ export class CaseScreens {
       UI.download(`ledger-${kase.ref}.json`, "application/json", `${JSON.stringify(data, null, 2)}\n`);
       page.toast("Ledger exported.", "The file has no patient name, phone or cover number.");
     };
-    return h("div.ledger-page", {},
-      h("section.card.ledger-card", {"aria-labelledby": "ledger-title"},
+    const card = h("section.card.ledger-card", {"aria-labelledby": "ledger-title"},
         h("div.card-head", {}, h("h2", {id: "ledger-title"}, "Every message that crossed the line"), h("button.button.small", {type: "button", onclick: exportLedger}, icon("download", 14), "Export JSON")),
         pills,
-        ledger.entries.length ? h("ol.timeline.full", {}, ledger.entries.map((entry) => CaseScreens.entry(entry, page))) : h("p.empty", {}, "No entries of this kind in this demo state.")),
+        ledger.entries.some((entry) => CaseScreens.entryDetails(entry, page, false).length) ? h("p.expand-row", {}, h("button.link-button.expand-all", {type: "button", "aria-expanded": "false", onclick: (event) => {
+          const card = event.currentTarget.closest(".ledger-card");
+          const items = [...card.querySelectorAll(".timeline details.entry-details")];
+          const open = !items.every((item) => item.open);
+          for (const item of items) {
+            item.open = open;
+          }
+          CaseScreens.syncExpandAll(card);
+        }}, "Expand all")) : null,
+        ledger.entries.length ? h("ol.timeline.full", {}, ledger.entries.map((entry) => CaseScreens.entry(entry, page))) : h("p.empty", {}, "No entries of this kind in this demo state."));
+    // Label "Expand all" for the Details already open (kept across redraws).
+    CaseScreens.syncExpandAll(card);
+    return h("div.ledger-page", {},
+      card,
       h("aside.ledger-side", {},
         h("section.card", {"aria-labelledby": "sites-title"},
           h("h2", {id: "sites-title"}, "Sites in this case"),
