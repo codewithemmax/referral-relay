@@ -35,13 +35,13 @@ export type Site = {
 };
 
 export const FONTS: Record<string, FontFamily> = {
-  // Overpass's own metrics (ascent 88.3%, descent 38.3%, cap height 70.4%) leave more
-  // room below the baseline than above the capitals, so text in buttons, tabs, pills and
-  // badges sat 1 to 2.5 px high. These keep the same total (126.6%), so line heights do
-  // not change, and move the capitals to the middle. 100% was measured from screenshots
-  // of every control at 100%, 125% and 150% zoom: all within 0.5 px of centre.
-  "overpass": { pkg: "overpass", family: "Overpass", weights: [400, 500, 600, 700], metrics: { ascent: 100, descent: 26.6 } },
-  "overpass-mono": { pkg: "overpass-mono", family: "Overpass Mono", weights: [400, 500, 600], metrics: { ascent: 100, descent: 26.6 } },
+  // The clinic's text and numbers. Plus Jakarta Sans for text; Space Grotesk, always with
+  // tabular figures, for timers, money, counts and references. ₦ (U+20A6) is in each
+  // font's latin-ext file, so both subsets are kept.
+  "plus-jakarta-sans": { pkg: "plus-jakarta-sans", family: "Plus Jakarta Sans", weights: [400, 500, 600, 700, 800] },
+  "space-grotesk": { pkg: "space-grotesk", family: "Space Grotesk", weights: [500, 600, 700] },
+  // Quoted request text only (the ledger and the consent card), and code.
+  "overpass-mono": { pkg: "overpass-mono", family: "Overpass Mono", weights: [400, 500, 600] },
   "source-serif-4": { pkg: "source-serif-4", family: "Source Serif 4", weights: [400, 600, 700] },
   "source-sans-3": { pkg: "source-sans-3", family: "Source Sans 3", weights: [400, 600, 700] },
   "public-sans": { pkg: "public-sans", family: "Public Sans", weights: [400, 600, 700] },
@@ -58,7 +58,7 @@ export const FONT_SUBSETS = ["latin", "latin-ext"] as const;
 export const SITES: Site[] = [
   {
     id: "referral-relay", name: "Referral Relay", network: "referral_relay", role: "clinic",
-    fonts: ["overpass", "overpass-mono"],
+    fonts: ["plus-jakarta-sans", "space-grotesk", "overpass-mono"],
     dev: { host: "127.0.0.1", port: 8080 }, pagesProject: "referral-relay",
   },
   {
