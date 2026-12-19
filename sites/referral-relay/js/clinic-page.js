@@ -25,27 +25,28 @@ export class ClinicPage {
    * The sidebar's groups: each has a title, an icon and its links.
    */
   static GROUPS = [
-    {id: "desk", title: "Desk", icon: "doc", links: [
-      {route: "#/cases", label: "Cases today", count: "open"},
-      {route: "#/new", label: "New referral"},
-      {route: "#/night", label: "Night shift", count: "night"},
+    {id: "desk", title: "Desk", links: [
+      {route: "#/cases", label: "Cases today", icon: "list", count: "open"},
+      {route: "#/new", label: "New referral", icon: "plus"},
+      {route: "#/night", label: "Night shift", icon: "moon", count: "night"},
     ]},
-    {id: "case", title: "Case RR-0412", icon: "bed", live: true, links: [
-      {route: "#/case/RR-0412/board", label: "Board"},
-      {route: "#/case/RR-0412/ledger", label: "Ledger", count: "ledger"},
-      {route: "#/case/RR-0412/ask", label: "Ask the desk"},
-      {route: "#/case/RR-0412/handover", label: "Hand over"},
+    {id: "case", title: "Case RR-0412", live: true, links: [
+      {route: "#/case/RR-0412/board", label: "Board", icon: "apps"},
+      {route: "#/case/RR-0412/ledger", label: "Ledger", icon: "doc", count: "ledger"},
+      {route: "#/case/RR-0412/ask", label: "Ask the desk", icon: "chat"},
+      // Handing over cannot be undone, so its row keeps a warning marker.
+      {route: "#/case/RR-0412/handover", label: "Hand over", icon: "send", irreversible: true},
     ]},
-    {id: "network", title: "Partner network", icon: "share", links: [
-      {route: "#/network/directory", label: "Network directory", count: "partners"},
-      {route: "#/network/card", label: "Our agent card"},
-      ...Object.entries(ClinicData.PARTNERS).map(([id, partner]) => ({route: `#/network/${id}`, label: partner.short, slow: partner.slow})),
+    {id: "network", title: "Partner network", links: [
+      {route: "#/network/directory", label: "Network directory", icon: "share", count: "partners"},
+      {route: "#/network/card", label: "Our agent card", icon: "code"},
+      ...Object.entries(ClinicData.PARTNERS).map(([id, partner]) => ({route: `#/network/${id}`, label: partner.short, icon: "pin", slow: partner.slow, partner: true})),
     ]},
-    {id: "privacy", title: "Privacy", icon: "shield", links: [
-      {route: "#/privacy/guard", label: "Guard log", count: "guard"},
-      {route: "#/privacy/injection", label: "Injection blocked", count: "injection"},
-      {route: "#/privacy/key", label: "AI key and model"},
-      {route: "#/privacy/consent", label: "Consent history"},
+    {id: "privacy", title: "Privacy", links: [
+      {route: "#/privacy/guard", label: "Guard log", icon: "shield", count: "guard"},
+      {route: "#/privacy/injection", label: "Injection blocked", icon: "slash", count: "injection"},
+      {route: "#/privacy/key", label: "AI key and model", icon: "key"},
+      {route: "#/privacy/consent", label: "Consent history", icon: "check_circle"},
     ]},
   ];
 
@@ -77,6 +78,9 @@ export class ClinicPage {
     this.toastTimer = null;
     // What site.js reports once the assistant boots: demo mode, or the visitor's key.
     this.assistant = {mock: true, key: false};
+    // What the agent is doing, read from the runtime's trace: how many runs are open, the
+    // last questions asked (masked), and each blocked or quarantined entry seen this session.
+    this.agent = {running: 0, asks: [], guard: new Map()};
   }
 
   /**
@@ -103,6 +107,10 @@ export class ClinicPage {
    */
   onRoute() {
     this.route = location.hash || ClinicPage.HOME;
+    // On a phone the menu is a drawer: following one of its links closes it.
+    if (ClinicPage.phone()) {
+      this.view.collapsed = true;
+    }
     const state = this.desk.state();
     // Keep the walkthrough's step in step with a screen it shows, however it was reached.
     const step = ClinicData.TOUR.findIndex((item) => item.route === this.route);
@@ -458,6 +466,11 @@ export class ClinicPage {
       parts.push(screen.modal);
     }
     this.root.replaceChildren(...parts);
+    // On a phone the open menu is a drawer under the demo notice, which stays on screen.
+    const drawer = ClinicPage.phone() && !this.view.collapsed;
+    document.documentElement.classList.toggle("drawer-open", drawer);
+    const notice = document.querySelector(".demo-notice");
+    document.documentElement.style.setProperty("--rr-notice-height", drawer && notice ? `${notice.offsetHeight}px` : "0px");
     this.slidePills(true);
     this.placeAssistant(focused);
     this.root.dataset.route = this.route;
@@ -571,6 +584,10 @@ export class ClinicPage {
       h("button.icon-button.menu-button", {type: "button", "aria-label": this.view.collapsed ? "Show the menu" : "Hide the menu", "aria-expanded": String(!this.view.collapsed), onclick: () => {
         this.view.collapsed = !this.view.collapsed;
         this.render();
+        // The phone's drawer covers the page, so focus moves into it.
+        if (!this.view.collapsed && ClinicPage.phone()) {
+          document.querySelector(".sidebar .side-search")?.focus();
+        }
       }}, icon("apps", 18)),
       h("a.brand", {href: "#/cases"}, h("span.brand-mark", {"aria-hidden": "true"}, "RR"), h("span.brand-name", {}, "Referral Relay")),
       form,
@@ -616,52 +633,222 @@ export class ClinicPage {
   }
 
   /**
-   * Draw the sidebar.
+   * Tell whether the page is a phone's width, where the menu is a drawer.
+   *
+   * :return: True on a phone.
+   */
+  static phone() {
+    return typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches;
+  }
+
+  /**
+   * Draw the sidebar: the clinic, a search field, the groups of links, the agent's
+   * block and the judge view.
    *
    * :param state: The saved state.
-   * :return: The nav.
+   * :return: The nav, with the drawer's backdrop on a phone.
    */
   sidebar(state) {
+    const hide = () => {
+      this.view.collapsed = true;
+      this.render();
+      const menu = document.querySelector(".menu-button");
+      if (menu) {
+        menu.focus();
+      }
+    };
     const groups = ClinicPage.GROUPS.map((group) => {
       const open = this.view.open[group.id];
-      const current = group.links.some((link) => this.route.startsWith(link.route));
       const listId = `nav-${group.id}`;
-      return h("div.nav-group" + (current ? ".current" : ""), {},
-        h("button.nav-head", {type: "button", "aria-expanded": String(open), "aria-controls": listId, onclick: () => {
+      return h("section.side-group", {"aria-labelledby": `${listId}-head`},
+        h("button.side-label.side-toggle", {type: "button", id: `${listId}-head`, "aria-expanded": String(open), "aria-controls": listId, onclick: () => {
           this.view.open[group.id] = !open;
           this.render();
         }},
-          icon(group.icon, 16),
-          h("span.nav-title", {}, group.title),
-          group.live ? h("span.live", {}, "Live") : null,
+          h("span", {}, group.title),
+          group.live ? h("span.live-tag", {}, "Live") : null,
           icon(open ? "chevron_down" : "chevron", 14)),
-        h("ul", {id: listId, hidden: !open}, group.links.map((link) => {
+        h("ul.side-rows", {id: listId, hidden: !open}, group.links.map((link) => {
           const here = this.route === link.route;
           const number = link.count ? this.count(link.count) : null;
-          return h("li", {}, h("a" + (here ? ".here" : ""), {href: link.route, "aria-current": here ? "page" : false},
-            h("span", {}, link.label),
-            number !== null ? h("span.count", {}, String(number)) : null,
-            link.slow ? h("span.slow-tag", {}, "slow") : null));
-        })),
-      );
+          return h("li", {}, h("a.side-row" + (here ? ".here" : "") + (link.partner ? ".partner" : ""), {href: link.route, title: link.label, "aria-current": here ? "page" : false},
+            icon(link.icon, 18),
+            h("span.row-label", {}, link.label),
+            number !== null ? h("span.side-count", {}, String(number)) : null,
+            link.slow ? h("span.slow-tag", {}, "slow") : null,
+            link.irreversible ? h("span.side-warn", {title: "Cannot be undone"}, icon("warn", 14), h("span.visually-hidden", {}, ", cannot be undone")) : null));
+        })));
     });
     const judge = this.route === "#/judge";
-    return h("nav.sidebar", {"aria-label": "Clinic desk"},
-      h("div.clinic-card", {},
-        h("span.clinic-pin", {"aria-hidden": "true"}, icon("pin", 16)),
-        h("span", {}, h("strong", {}, ClinicData.CLINIC.name), h("small", {}, ClinicData.CLINIC.desk))),
-      h("div.nav-groups", {}, groups),
+    const nav = h("nav.sidebar", {"aria-label": "Clinic desk", onkeydown: (event) => ClinicPage.moveInMenu(event)},
+      h("div.side-head", {},
+        h("img.side-mark", {src: "./img/mark.svg", alt: "", width: "28", height: "28"}),
+        h("span.side-clinic", {}, h("strong", {}, ClinicData.CLINIC.name), h("small", {}, ClinicData.CLINIC.desk)),
+        h("button.icon-button.side-close", {type: "button", "aria-label": "Hide the menu", onclick: hide}, icon("x", 18))),
+      h("button.side-search", {type: "button", title: "Search cases, hospitals, ledger", "aria-keyshortcuts": "/", onclick: () => this.focusSearch()},
+        icon("search", 18),
+        h("span.row-label", {}, "Search cases, hospitals, ledger"),
+        h("kbd", {"aria-hidden": "true"}, "/")),
+      h("div.side-groups", {}, groups),
+      this.agentBox(state),
       h("div.judge-box", {},
-        h("p.caps", {}, "Judge view · see both sides"),
+        h("p.side-label", {}, "Judge view · see both sides"),
         h("div.segmented", {role: "group", "aria-label": "Judge view"},
           h("a" + (judge ? "" : ".on"), {href: "#/cases", "aria-current": judge ? false : "page"}, "Clinic desk"),
           h("a" + (judge ? ".on" : ""), {href: "#/judge", "aria-current": judge ? "page" : false}, "Hospital A"))),
       h("p.key-note", {}, icon("lock", 14), h("span", {}, "AI key: your own · sent straight to the provider")),
-      h("button.collapse", {type: "button", onclick: () => {
-        this.view.collapsed = true;
-        this.render();
-      }}, icon("back", 14), "Collapse menu"),
+      h("button.collapse", {type: "button", title: "Collapse menu", onclick: hide}, icon("back", 18), h("span.row-label", {}, "Collapse menu")),
     );
+    return [h("button.side-backdrop", {type: "button", tabindex: "-1", "aria-label": "Hide the menu", onclick: hide}), nav];
+  }
+
+  /**
+   * Move through the menu's rows with the arrow keys, Home and End.
+   *
+   * :param event: The key event.
+   */
+  static moveInMenu(event) {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      return;
+    }
+    const nav = event.currentTarget;
+    const items = [...nav.querySelectorAll("a, button:not(.side-backdrop)")].filter((el) => el.offsetParent !== null);
+    const at = items.indexOf(document.activeElement);
+    if (at < 0) {
+      return;
+    }
+    event.preventDefault();
+    const next = {ArrowDown: Math.min(at + 1, items.length - 1), ArrowUp: Math.max(at - 1, 0), Home: 0, End: items.length - 1}[event.key];
+    items[next].focus();
+  }
+
+  /**
+   * Put focus in the top bar's search, showing it where the bar hides it.
+   */
+  focusSearch() {
+    const bar = document.querySelector(".topbar");
+    const input = document.querySelector("#search");
+    if (!bar || !input) {
+      return;
+    }
+    if (ClinicPage.phone() && !this.view.collapsed) {
+      this.view.collapsed = true;
+      this.render();
+      this.focusSearch();
+      return;
+    }
+    bar.classList.add("searching");
+    input.addEventListener("blur", () => bar.classList.remove("searching"), {once: true});
+    input.focus();
+    input.select();
+  }
+
+  /**
+   * Follow the agent in the runtime's trace: each question it is asked, and whether a run
+   * is going, so the sidebar can say so.
+   *
+   * :param trace: The runtime's trace.
+   */
+  watchAgent(trace) {
+    trace.addEventListener("event", (event) => {
+      const detail = event.detail || {};
+      if (detail.kind !== "run" || (detail.phase !== "start" && detail.phase !== "end")) {
+        return;
+      }
+      if (detail.phase === "start") {
+        this.agent.running += 1;
+        const text = PrivacyGuard.mask(String(detail.input || "").replace(/\s+/g, " ").trim(), ClinicData.CASE.kept);
+        if (text) {
+          this.agent.asks = [text, ...this.agent.asks.filter((item) => item !== text)].slice(0, 3);
+        }
+      } else {
+        this.agent.running = Math.max(0, this.agent.running - 1);
+      }
+      this.render();
+    });
+  }
+
+  /**
+   * Say what the agent is doing, from the live case and the runtime's open runs.
+   *
+   * :param state: The saved state.
+   * :return: {text, acting}.
+   */
+  agentStatus(state) {
+    if (state.demoState === "live") {
+      const rows = this.desk.getBoard().rows.filter((row) => ClinicData.HOSPITALS.includes(row.site));
+      const asked = rows.filter((row) => row.status !== "not_asked");
+      const waiting = asked.filter((row) => row.status === "waiting");
+      if (waiting.length) {
+        return {acting: true, text: `Asking ${asked.length} ${asked.length === 1 ? "hospital" : "hospitals"} · ${asked.length - waiting.length} answered`};
+      }
+    }
+    return this.agent.running ? {acting: true, text: "Working on your question"} : {acting: false, text: "Idle"};
+  }
+
+  /**
+   * Count the requests the guard blocked and the replies it quarantined this session. The
+   * live case's entries are kept as they are seen, so changing the demo state keeps them.
+   *
+   * :param state: The saved state.
+   * :return: {blocked, quarantined}.
+   */
+  guardCounts(state) {
+    if (state.demoState === "live") {
+      for (const entry of this.desk.liveCase(state).entries) {
+        if (entry.kind === "blocked" || entry.kind === "quarantined") {
+          this.agent.guard.set(`${state.stateSince}|${entry.time}|${entry.kind}|${entry.site}`, entry.kind);
+        }
+      }
+    }
+    const kinds = [...this.agent.guard.values()];
+    return {blocked: kinds.filter((kind) => kind === "blocked").length, quarantined: kinds.filter((kind) => kind === "quarantined").length};
+  }
+
+  /**
+   * Draw the agent's block: what it is doing, how it answers, what the guard stopped,
+   * and the last questions. Every question is masked before it is drawn.
+   *
+   * :param state: The saved state.
+   * :return: The block.
+   */
+  agentBox(state) {
+    const status = this.agentStatus(state);
+    const guard = this.guardCounts(state);
+    const stopped = [guard.blocked ? `${guard.blocked} blocked` : null, guard.quarantined ? `${guard.quarantined} quarantined` : null].filter(Boolean).join(" · ");
+    const tokens = `${this.cost.total.toLocaleString("en-GB")} ${this.cost.total === 1 ? "token" : "tokens"}`;
+    return h("section.agent-box" + (status.acting ? ".acting" : ""), {"aria-labelledby": "agent-title", title: `Agent: ${status.text}`},
+      h("h2.side-label", {id: "agent-title"}, "Agent"),
+      h("p.agent-status", {role: "status"}, h("span.agent-dot", {"aria-hidden": "true"}), h("span.row-label", {}, status.text)),
+      h("dl.agent-facts", {},
+        h("div", {}, h("dt", {}, "Mode"), h("dd", {}, this.assistant.key ? "Your key" : "Demo script", h("span.quiet", {}, ` · ${tokens}`))),
+        h("div", {}, h("dt", {}, "Guard"), h("dd", {}, h("a", {href: "#/case/RR-0412/ledger"}, stopped || "Nothing blocked")))),
+      h("h3.side-label", {}, "Recent asks"),
+      this.agent.asks.length
+        ? h("ul.agent-asks", {}, this.agent.asks.map((text) => h("li", {}, h("button.side-row", {type: "button", title: text, onclick: () => this.reopenAsk(text)}, icon("chat", 18), h("span.row-label", {}, text)))))
+        : h("p.agent-none", {}, "Nothing asked yet"));
+  }
+
+  /**
+   * Open Ask the desk with an earlier question in the chat box, ready to send again.
+   *
+   * :param text: The question, masked.
+   */
+  reopenAsk(text) {
+    if (ClinicPage.phone()) {
+      this.view.collapsed = true;
+    }
+    if (document.querySelector("#assistant-slot")) {
+      this.render();
+    } else {
+      this.showAssistant();
+    }
+    const input = document.querySelector("#ns-input");
+    if (input) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+      input.focus();
+    }
   }
 
   /**
@@ -860,6 +1047,18 @@ export class ClinicPage {
   onKey(event) {
     if (event.key === "Escape" && this.route === "#/new/consent") {
       location.hash = "#/new/sites";
+    }
+    if (event.key === "Escape" && ClinicPage.phone() && !this.view.collapsed) {
+      this.view.collapsed = true;
+      this.render();
+      document.querySelector(".menu-button")?.focus();
+    }
+    // "/" jumps to the search, as the sidebar's hint says, unless the nurse is typing.
+    const target = event.target;
+    const typing = target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    if (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      this.focusSearch();
     }
   }
 }

@@ -9,7 +9,7 @@ export class ClinicData {
   /**
    * The clinic.
    */
-  static CLINIC = {name: "Ajegunle Community Clinic", short: "Ajegunle Clinic", code: "AJG", desk: "Front desk · day shift"};
+  static CLINIC = {name: "Ajegunle Community Clinic", short: "Ajegunle Clinic", code: "AJG", desk: "Day shift · Lagos"};
 
   /**
    * The nurse at the desk.

@@ -55,6 +55,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       App.page.trace = booted.engine.trace;
+      App.page.watchAgent(booted.engine.trace);
       RelayGuard.watch(booted.engine.trace, App.page.desk, () => App.page.refresh(), App.page.cost);
       App.page.setAssistant({mock: Boolean(booted.engine.mockLLM), key: Boolean(booted.engine.byokKey && booted.engine.byokKey !== "demo")});
       const needsKey = AssistantMount.needsKey(booted.engine);
