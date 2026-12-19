@@ -671,7 +671,7 @@ export class ClinicPage {
         h("ul.side-rows", {id: listId, hidden: !open}, group.links.map((link) => {
           const here = this.route === link.route;
           const number = link.count ? this.count(link.count) : null;
-          return h("li", {}, h("a.side-row" + (here ? ".here" : "") + (link.partner ? ".partner" : ""), {href: link.route, title: link.label, "aria-current": here ? "page" : false},
+          return h("li", {}, h("a.side-row" + (here ? ".here" : "") + (link.partner ? ".side-partner" : ""), {href: link.route, title: link.label, "aria-current": here ? "page" : false},
             icon(link.icon, 18),
             h("span.row-label", {}, link.label),
             number !== null ? h("span.side-count", {}, String(number)) : null,
