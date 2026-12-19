@@ -20,10 +20,15 @@ test("the clinic has its local host name to itself, so its key cookie reaches no
   expect(devOrigin(clinic)).toBe("http://127.0.0.1:8080");
 });
 
+// These tests read every shared file byte for byte, fonts included (about 1.3 MB a site).
+// On a slow or cold disk, or with a virus scanner reading each file, that can pass bun's
+// 5 s default, so they get longer.
+const FILE_CHECK_MS = 30_000;
+
 for (const site of SITES) {
   test(`sites/${site.id}/shared/ matches shared/ (run \`bun run sync\`)`, async () => {
     expect(await staleness(site)).toEqual([]);
-  });
+  }, FILE_CHECK_MS);
 }
 
 // The hospitals run the same shared code, so their per-site wrappers and their tests must
@@ -48,5 +53,5 @@ for (const site of SITES.filter((s) => s.role === "hospital" && s.id !== "ikoyi-
       const theirs = await Bun.file(`sites/ikoyi-teaching/${path}`).text();
       expect(ours === theirs, `${path} differs from sites/ikoyi-teaching/${path}`).toBe(true);
     }
-  });
+  }, FILE_CHECK_MS);
 }
