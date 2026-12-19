@@ -656,7 +656,9 @@ dialog.confirm form { display: grid; gap: 12px; }
   .topbar, .sidebar, .tabs, .tour, .subnav, .heading-actions, .banner-actions, #toast-slot, .skip-link, .scene-clock, .form-actions, .share-card { display: none !important; }
   .layout { display: block; }
   .screen { background: none; padding: 0; }
-  .departures, .hold-tile, .preview, .sheet-head { background: none; color: var(--rr-ink); border: 1px solid var(--rr-ink); }
+  .departures, .hold-tile, .preview, .sheet-head, .pass-stub { background: none; color: var(--rr-ink); border: 1px solid var(--rr-ink); }
+  .pass-label, .pass-until, .pass-until strong, .pass-clock { color: var(--rr-ink); }
+  .pass-stub::before, .pass-stub::after { display: none; }
   .dep-head { background: none; }
   .dep-head h2 { color: var(--rr-ink); }
   .handover-page { grid-template-columns: 1fr; }

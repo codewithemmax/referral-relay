@@ -264,8 +264,11 @@ export class CaseScreens {
     const partner = ClinicData.PARTNERS[hold.site];
     const left = board.bedHoldSeconds;
     const start = row.holdStart || left || 1;
-    const until = page.desk.sceneTime(false, left);
-    const minutes = Math.max(1, Math.round(left / 60));
+    // The hold ends a fixed time after the state began, so "Until" never moves, even
+    // once the hold has run out.
+    const until = page.desk.sceneTime(false, start - page.desk.sceneSeconds());
+    const minutes = Math.ceil(left / 60);
+    const label = left > 0 ? `Bed held for ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : "The bed hold has ended";
     return h("section.banner.hold-pass", {"aria-labelledby": "banner-title"},
       h("div.pass-main", {},
         h("p.pass-top", {}, badge("Bed held", "cobalt"), h("span", {}, `${partner.name} · ${partner.travel} min away`)),
@@ -273,8 +276,8 @@ export class CaseScreens {
         h("p.pass-action", {}, hold.action),
         h("dl.pass-facts", {}, hold.facts.map(([term, value]) => h("div", {}, h("dt", {}, term), h("dd", {}, value)))),
         h("div.banner-actions", {}, CaseScreens.bannerActions(page, banner.actions))),
-      h("div.pass-stub", {role: "timer", "aria-live": "off", "aria-label": `Bed held for ${minutes} ${minutes === 1 ? "minute" : "minutes"}`},
-        h("p.pass-label", {"aria-hidden": "true"}, "Bed held for"),
+      h("div.pass-stub", {role: "timer", "aria-live": "off", "aria-label": label},
+        h("p.pass-label", {"aria-hidden": "true"}, left > 0 ? "Bed held for" : "Hold ended"),
         h("p.pass-clock", {"aria-hidden": "true", "data-count": "bed"}, UI.clock(left)),
         h("span.pass-bar", {"aria-hidden": "true"}, h("i", {"data-count": "bed", "data-bar": String(start), style: `width:${Math.round(100 * left / start)}%`})),
         h("p.pass-until", {}, "Until ", h("strong.num", {}, until), " · ref ", h("strong.num", {}, hold.ref))));
