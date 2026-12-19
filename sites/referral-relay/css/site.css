@@ -542,7 +542,7 @@ dialog.confirm form { display: grid; gap: 12px; }
   .side-group { padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--rr-line-soft); }
   /* Every group's rows show on the rail; the five partner pages are one row there. */
   .side-rows[hidden] { display: grid !important; }
-  .side-row.partner { display: none; }
+  .side-row.side-partner { display: none; }
   .side-row, .collapse { justify-content: center; width: 40px; padding: 0; }
   .side-row.here::before { left: -8px; }
   .agent-box { justify-items: center; width: 40px; padding: 8px 0; }
