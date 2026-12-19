@@ -180,9 +180,18 @@ its OFL licence). Each site deploys alone, so it holds its own copy in
 bun run sync
 ```
 
-and commit the result. `bun test` fails while a copy is stale. A font in `sites.config.ts`
-can carry `metrics` (ascent and descent overrides), written into `fonts.css`, when its own
-metrics put text off the middle of buttons and badges; Overpass does. To fetch the fonts again:
+and commit the result. `bun test` fails while a copy is stale.
+
+The clinic uses **Plus Jakarta Sans** for text (`--rr-font`, weights 400 to 800) and
+**Space Grotesk** with tabular figures for timers, money, counts and references
+(`--rr-num`, 500 to 700), so digits keep their width as a timer ticks. **Overpass Mono**
+(`--rr-mono`) is kept only for quoted request text in the ledger and consent card, and
+for code. Each font keeps its latin and latin-ext subsets, because ₦ is in latin-ext.
+`tests/fonts.test.ts` checks every font file is there with its OFL licence, and reads the
+clinic's font files to check each has ₦ and tabular figures. The partner sites keep their
+own fonts. A font in `sites.config.ts` can carry `metrics` (ascent and descent overrides,
+written into `fonts.css`) if its own metrics put text off the middle of buttons and
+badges; neither clinic font needs one. To fetch the fonts again:
 
 ```bash
 bun run fonts
