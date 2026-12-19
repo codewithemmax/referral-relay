@@ -532,7 +532,7 @@ export class ClinicPage {
         this.view.collapsed = !this.view.collapsed;
         this.render();
       }}, icon("apps", 18)),
-      h("a.brand", {href: "#/cases"}, h("span.brand-mark", {"aria-hidden": "true"}, "RR"), h("span.brand-name", {}, "Referral Relay")),
+      h("a.brand", {href: "#/cases"}, h("img.brand-mark", {src: "./img/mark.svg", alt: "", width: 30, height: 30}), h("span.brand-name", {}, "Referral Relay")),
       form,
       h("a.speed", {href: "#/network/directory", title: "Partner sites answering now"},
         h("span.bars", {"aria-hidden": "true"}, h("i"), h("i"), h("i"), h("i"), h("i.slow")),
