@@ -91,6 +91,7 @@ export class ClinicPage {
     document.addEventListener("keydown", this.onKey.bind(this));
     window.addEventListener("message", this.onHandoverMessage.bind(this));
     setInterval(this.tick.bind(this), 1000);
+    window.addEventListener("resize", () => this.slidePills(false));
     if (!location.hash || location.hash === "#") {
       history.replaceState(null, "", ClinicPage.HOME);
     }
@@ -458,6 +459,7 @@ export class ClinicPage {
       parts.push(screen.modal);
     }
     this.root.replaceChildren(...parts);
+    this.slidePills(true);
     this.placeAssistant(focused);
     this.root.dataset.route = this.route;
     if (sameRoute) {
@@ -469,6 +471,45 @@ export class ClinicPage {
       if (first) {
         first.focus();
       }
+    }
+  }
+
+  /**
+   * Put a sliding highlight behind the chosen pill in each pill group. The page
+   * is redrawn on every click, so the highlight starts where it was last drawn
+   * for that group and moves to the new pill, which lets the CSS transition run.
+   *
+   * :param animate: Whether to slide from the last spot or jump straight there.
+   */
+  slidePills(animate) {
+    this.pillSpots ??= new Map();
+    for (const group of this.root.querySelectorAll(".pills")) {
+      const on = group.querySelector(".pill.on");
+      if (!on) {
+        continue;
+      }
+      let slider = group.querySelector(".pill-slider");
+      if (!slider) {
+        slider = h("span.pill-slider", {"aria-hidden": "true"});
+        group.prepend(slider);
+        group.classList.add("sliding");
+      }
+      // Measure after "sliding" makes the group the pills' offset parent.
+      const key = group.getAttribute("aria-label");
+      const spot = {x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight};
+      const place = ({x, y, w, h: height}) => {
+        slider.style.transform = `translate(${x}px, ${y}px)`;
+        slider.style.width = `${w}px`;
+        slider.style.height = `${height}px`;
+      };
+      const from = this.pillSpots.get(key);
+      this.pillSpots.set(key, spot);
+      // Jump to the start spot with no transition, then let it slide.
+      slider.style.transition = "none";
+      place(animate && from ? from : spot);
+      slider.getBoundingClientRect();
+      slider.style.transition = "";
+      place(spot);
     }
   }
 
