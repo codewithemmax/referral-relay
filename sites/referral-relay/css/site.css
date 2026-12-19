@@ -193,10 +193,12 @@ button, input, select { font: inherit; color: inherit; }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 0; border-radius: var(--rr-radius-sm); background: none; font-size: var(--rr-size-ui); font-weight: 600; color: var(--rr-ink-2); cursor: pointer; }
 .pill.on { background: var(--rr-white); color: var(--rr-ink); box-shadow: var(--rr-shadow-tile); }
 .pill.on .count { background: var(--rr-danfo-tint); color: var(--rr-danfo-ink); }
-.pills.sliding { position: relative; }
-.pills.sliding .pill { position: relative; z-index: 1; transition: color 0.3s ease; }
-.pills.sliding .pill.on { background: none; box-shadow: none; }
+/* Sliding highlight (ClinicPage.slidePills): pills, case tabs and segmented switches */
+.sliding { position: relative; }
+.sliding > :not(.pill-slider) { position: relative; z-index: 1; transition: color 0.3s ease; }
+.sliding > .on, .segmented.sliding > .on, .case-tabs.sliding a.on, .pills.sliding .pill.on { background: none; box-shadow: none; }
 .pills.sliding .count { transition: background-color 0.3s ease, color 0.3s ease; }
+.segmented > .pill-slider { background: var(--rr-sheet); }
 .pill-slider { position: absolute; top: 0; left: 0; border-radius: var(--rr-radius-sm); background: var(--rr-white); box-shadow: var(--rr-shadow-tile); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1), height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 .search-note { display: flex; align-items: center; gap: 6px; font-size: var(--rr-size-sm); }
 .selection { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--rr-cobalt-line); border-bottom: 1px solid var(--rr-cobalt-line); background: var(--rr-cobalt-wash); color: var(--rr-cobalt); }
@@ -599,4 +601,4 @@ dialog.confirm form { display: grid; gap: 12px; }
   .dep-head h2 { color: var(--rr-ink); }
   .handover-page { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .tour-dots i, .pill-slider, .pills.sliding .pill, .pills.sliding .count { transition: none; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .tour-dots i, .pill-slider, .sliding > :not(.pill-slider), .pills.sliding .count { transition: none; } }
