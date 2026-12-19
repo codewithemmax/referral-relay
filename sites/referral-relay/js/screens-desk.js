@@ -4,26 +4,21 @@
 import { ClinicData } from "./clinic-data.js";
 import { ClinicDesk } from "./clinic-desk.js";
 import { PrivacyGuard, RequestText } from "./request-text.js";
-import { UI, h, icon } from "./ui.js";
+import { UI, badge, h, icon } from "./ui.js";
 
 /**
  * The desk's screens.
  */
 export class DeskScreens {
   /**
-   * Status chips: the icon each status shows.
-   */
-  static STATUS_ICONS = {held: "check_circle", waiting: "clock", declined: "x_circle", blocked: "shield", timeout: "clock", quarantined: "shield", handed_over: "check"};
-
-  /**
-   * Draw a status chip.
+   * Draw a case's status badge.
    *
    * :param status: A status id from ClinicData.STATUSES.
-   * :return: The chip.
+   * :return: The badge.
    */
   static chip(status) {
     const info = ClinicData.STATUSES[status];
-    return h(`span.chip.${info.tone}`, {}, icon(DeskScreens.STATUS_ICONS[status], 13), info.label);
+    return badge(info.label, info.tone);
   }
 
   /**
@@ -440,8 +435,8 @@ export class DeskScreens {
       const hospital = partner.role === "hospital";
       const on = hospital && chosen.includes(id);
       const chip = !hospital
-        ? h("span.chip.muted", {}, icon("x_circle", 13), "Later")
-        : partner.slow ? h("span.chip.danfo", {}, icon("clock", 13), "Slow today") : h("span.chip.cobalt", {}, icon("check_circle", 13), on ? "Will ask" : "Not asked");
+        ? badge("Later", "grey")
+        : partner.slow ? badge("Slow today", "danfo") : badge(on ? "Will ask" : "Not asked", on ? "cobalt" : "plain");
       return h("tr" + (on ? ".picked" : ""), {},
         h("td", {}, h("input", {type: "checkbox", id: `site-${id}`, checked: on, disabled: !hospital, "aria-describedby": hospital ? false : "later-note", onchange: (event) => {
           page.view.sites = event.target.checked ? [...chosen, id] : chosen.filter((item) => item !== id);

@@ -294,9 +294,8 @@ export class ClinicPage {
         const status = NetworkCheck.status(result);
         const pill = document.querySelector(`[data-status="${id}"]`);
         if (pill) {
-          pill.className = `chip ${status.tone}`;
+          UI.setBadge(pill, status.text, NetworkScreens.tone(status));
           pill.title = result.ok ? "" : result.reason;
-          pill.replaceChildren(icon(status.tone === "cobalt" ? "check_circle" : "clock", 13), status.text);
         }
         const count = document.querySelector(`[data-actions="${id}"]`);
         if (count) {
@@ -676,11 +675,11 @@ export class ClinicPage {
     const items = state.tabs.map((route) => {
       const ref = route.split("/")[2];
       const kase = ClinicData.CASES.find((item) => item.ref === ref);
-      const dot = kase ? (this.caseStatus(kase, state) === "waiting" ? "danfo" : "cobalt") : null;
+      const status = kase ? ClinicData.STATUSES[this.caseStatus(kase, state)] : null;
       return h("li.tab" + (route === current ? ".on" : ""), {},
         h("a", {href: route, "aria-current": route === current ? "page" : false},
-          dot ? h(`span.tab-dot.${dot}`, {"aria-hidden": "true"}) : null,
-          ClinicPage.tabLabel(route)),
+          ClinicPage.tabLabel(route),
+          status ? UI.badge(status.label, status.tone) : null),
         h("button.tab-close", {type: "button", "aria-label": `Close tab ${ClinicPage.tabLabel(route)}`, onclick: () => this.closeTab(route)}, icon("x", 12)));
     });
     return h("div.tabs", {},

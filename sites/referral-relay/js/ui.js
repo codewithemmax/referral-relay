@@ -116,6 +116,40 @@ export class UI {
   }
 
   /**
+   * The badge tones (css/site.css, "Badges"). The label always says the status, so
+   * colour is never the only signal.
+   */
+  static BADGE_TONES = ["cobalt", "danfo", "grey", "ink", "timeout", "plain"];
+
+  /**
+   * Draw a status badge: a small dot, then the label, on a tinted pill.
+   *
+   * :param label: The status, in words.
+   * :param tone: One of BADGE_TONES.
+   * :param attrs: More attributes, as h() takes them.
+   * :return: The badge.
+   */
+  static badge(label, tone, attrs = {}) {
+    const el = UI.h("span.badge", attrs);
+    UI.setBadge(el, label, tone);
+    return el;
+  }
+
+  /**
+   * Change a badge already on the page, keeping its other attributes.
+   *
+   * :param el: The badge.
+   * :param label: The status, in words.
+   * :param tone: One of BADGE_TONES.
+   */
+  static setBadge(el, label, tone) {
+    for (const name of UI.BADGE_TONES) {
+      el.classList.toggle(name, name === tone);
+    }
+    el.replaceChildren(UI.h("span.badge-dot", {"aria-hidden": "true"}), UI.h("span.badge-label", {}, label));
+  }
+
+  /**
    * Format seconds as "08:31", or "1:02:05" past an hour.
    *
    * :param seconds: The seconds.
@@ -159,3 +193,4 @@ export class UI {
 
 export const h = UI.h;
 export const icon = UI.icon;
+export const badge = UI.badge;
