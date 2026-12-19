@@ -2,27 +2,127 @@
  * The demo notice every page of every site shows. One look on all six sites, so a
  * visitor always knows the hospitals and data are invented. Danfo yellow, ink text.
  * Source: shared/demo-notice.css. `bun run sync` copies it into each site.
+ *
+ * The sentence is plain HTML and reads without JavaScript. shared/demo-notice.js adds
+ * the real Lagos time (decorative, hidden from screen readers) and the "See how it
+ * works" button. The bar cannot be hidden or dismissed, and sits above drawers and
+ * modals. Every text passes 4.5:1: ink on danfo 9.97:1, sand on cobalt 6.85:1,
+ * white on cobalt 8.36:1.
  */
 .demo-notice {
+  position: relative;
+  z-index: 1000;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  min-height: 48px;
   margin: 0;
   padding: 6px 16px;
+  border-bottom: 1px solid #C99700;
   background: #F2B80F;
   color: #1A1612;
-  font: 600 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-  letter-spacing: 0.01em;
-  text-align: center;
+  font: 600 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.demo-notice-text {
+  flex: 1 1 320px;
+  min-width: 0;
 }
 
 .demo-notice strong {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-right: 0.35em;
+  margin-right: 0.45em;
+}
+
+/* The real time in Lagos: three cobalt tiles with sand digits, labels under them. */
+.demo-time {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+
+.demo-time span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.demo-time b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #2142B5;
+  color: #EEE8DA;
+  font: 600 15px/1 var(--demo-number-font, system-ui, -apple-system, "Segoe UI", sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-time small {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* One pill button: the walkthrough on the clinic, a link to the clinic elsewhere. */
+.demo-how {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #2142B5;
+  color: #FFFFFF;
+  font: 600 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.demo-notice .demo-how:hover {
+  background: #1C3796;
+  color: #FFFFFF;
+}
+
+.demo-notice .demo-how:focus-visible {
+  outline: 2px solid #1A1612;
+  outline-offset: 2px;
+}
+
+/* Phones: no time tiles. The sentence wraps; the button sits under it. */
+@media (max-width: 760px) {
+  .demo-time {
+    display: none;
+  }
+
+  .demo-notice-text {
+    flex-basis: 100%;
+  }
 }
 
 @media print {
   .demo-notice {
     background: none;
     border: 2px solid #1A1612;
+  }
+
+  .demo-time,
+  .demo-how {
+    display: none;
   }
 }

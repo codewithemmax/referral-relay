@@ -94,6 +94,8 @@ export class ClinicPage {
     window.addEventListener("storage", this.render.bind(this));
     document.addEventListener("keydown", this.onKey.bind(this));
     window.addEventListener("message", this.onHandoverMessage.bind(this));
+    // The demo notice's "See how it works" (shared/demo-notice.js) starts the walkthrough.
+    document.addEventListener("demo-notice:how", () => this.startTour());
     setInterval(this.tick.bind(this), 1000);
     window.addEventListener("resize", () => this.slidePills(false));
     if (!location.hash || location.hash === "#") {

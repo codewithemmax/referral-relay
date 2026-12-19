@@ -21,8 +21,7 @@ button, input, select { font: inherit; color: inherit; }
 .icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* The demo strip and the scene clock */
-.demo-notice { text-align: left; padding-right: 240px; }
-.scene-clock { position: absolute; top: 0; right: 16px; margin: 0; padding: 6px 0; font: 600 12.5px/1.4 var(--rr-mono); color: var(--rr-ink); letter-spacing: 0.04em; }
+.scene-clock { margin: 0; padding: 4px 16px; background: var(--rr-danfo-tint); text-align: right; font: 600 12.5px/1.4 var(--rr-mono); color: var(--rr-ink); letter-spacing: 0.04em; }
 .skip-link { position: absolute; left: -9999px; }
 .skip-link:focus { left: 16px; top: 40px; z-index: 50; background: var(--rr-sheet); padding: 8px 12px; border-radius: var(--rr-radius); }
 
@@ -560,8 +559,6 @@ dialog.confirm form { display: grid; gap: 12px; }
   .banner-icon { display: none; }
   .dep-table { display: none; }
   .dep-groups { display: grid; }
-  .demo-notice { padding-right: 16px; }
-  .scene-clock { position: static; padding: 4px 16px; background: var(--rr-danfo-tint); }
   .screen { padding: 20px 16px 40px; }
   .demo-key span { display: none; }
   .site-row { grid-template-columns: 88px minmax(0, 1fr); }
