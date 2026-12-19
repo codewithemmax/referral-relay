@@ -257,8 +257,10 @@ fieldset.kept > p { color: var(--rr-text-2); font-size: var(--rr-size-sm); }
 .preview-problem { display: flex; gap: 10px; padding: 12px; border: 1px dashed var(--rr-danfo); border-radius: var(--rr-radius); color: var(--rr-danfo); }
 
 /* Consent modal and dialogs */
-.scrim { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(20, 17, 13, 0.55); }
-.modal { position: relative; width: min(624px, 100%); max-height: calc(100vh - 48px); overflow: auto; padding: 24px; border-radius: var(--rr-radius-lg); background: var(--rr-white); box-shadow: var(--rr-shadow-modal); display: grid; gap: 10px; }
+/* The walkthrough bar (z-index 45) stays above the scrim so its Back and Next work, so a
+   modal starts below it: --rr-modal-top is the bar's bottom edge (ClinicPage.placeModal). */
+.scrim { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: max(24px, var(--rr-modal-top, 0px)) 24px 24px; background: rgba(20, 17, 13, 0.55); }
+.modal { position: relative; width: min(624px, 100%); max-height: calc(100vh - max(24px, var(--rr-modal-top, 0px)) - 24px); overflow: auto; padding: 24px; border-radius: var(--rr-radius-lg); background: var(--rr-white); box-shadow: var(--rr-shadow-modal); display: grid; gap: 10px; }
 .modal h2, dialog h2 { font-size: var(--rr-size-h2); line-height: 1.25; }
 .modal-close { position: absolute; top: 14px; right: 14px; color: var(--rr-ink); }
 .modal-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--rr-cobalt-line); border-radius: var(--rr-radius); background: var(--rr-cobalt-wash); color: var(--rr-cobalt); }
@@ -269,6 +271,30 @@ blockquote.exact { margin: 0; padding: 12px 16px; border-left: 4px solid var(--r
 blockquote.exact.struck { border-left: 4px dashed var(--rr-ink); }
 .notes > div { padding: 12px 14px; border-radius: var(--rr-radius-sm); background: var(--rr-sand-2); font-size: var(--rr-size-sm); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+/* The consent card as a routing slip: a paper edge, plain rows, the words in a frame */
+.slip { gap: 0; padding: 0; border-top: 4px solid var(--rr-ink); border-radius: var(--rr-radius); }
+.slip > * { margin: 0; padding-left: 24px; padding-right: 24px; }
+.slip .modal-close { top: 12px; right: 12px; padding: 0; }
+.slip-ref { padding-top: 20px; color: var(--rr-text-2); font: 600 var(--rr-size-sm)/1 var(--rr-mono); letter-spacing: 0.04em; }
+.slip h2 { padding-top: 8px; padding-right: 56px; font-size: 21px; }
+.slip-lead { padding-top: 6px; padding-bottom: 16px; color: var(--rr-text-2); font-size: var(--rr-size-ui); }
+.slip-route { display: grid; list-style: none; border-top: 1px solid var(--rr-line-soft); }
+.slip-route li { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rr-line-soft); font-size: var(--rr-size-ui); }
+.slip-code { width: 36px; flex: none; color: var(--rr-text-2); font: 600 var(--rr-size-sm)/1 var(--rr-mono); }
+.slip-name { flex: 1; color: var(--rr-ink); font-weight: 600; }
+.slip-travel { color: var(--rr-text-2); font-size: var(--rr-size-sm); font-variant-numeric: tabular-nums; }
+.slip h3 { margin: 0 0 8px; color: var(--rr-ink-2); font-size: var(--rr-size-sm); font-weight: 700; }
+.slip-text { padding-top: 18px; }
+.slip-text blockquote.exact { border: 1px solid var(--rr-line); border-left: 3px solid var(--rr-cobalt); border-radius: var(--rr-radius-sm); background: var(--rr-sand-2); }
+.slip-count { margin-top: 6px; text-align: right; color: var(--rr-text-2); font: 500 var(--rr-size-sm)/1.4 var(--rr-mono); font-variant-numeric: tabular-nums; }
+.slip-count.near { color: var(--rr-danfo-ink); font-weight: 700; }
+.slip-kept { padding-top: 14px; }
+.slip-kept ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--rr-size-sm); }
+.slip-kept li { display: grid; grid-template-columns: 96px 64px auto; align-items: center; gap: 12px; color: var(--rr-ink-2); }
+.slip-bar { height: 8px; border-radius: 2px; background: var(--rr-ink); opacity: 0.85; }
+.slip-removed { color: var(--rr-text-2); }
+.slip-next { padding-top: 14px; padding-bottom: 4px; color: var(--rr-text-2); font-size: var(--rr-size-sm); }
+.slip .modal-actions { margin-top: 18px; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid var(--rr-line-soft); background: var(--rr-sand-2); }
 dialog.confirm { width: min(520px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: var(--rr-radius-lg); box-shadow: var(--rr-shadow-modal); }
 dialog.confirm::backdrop { background: rgba(20, 17, 13, 0.55); }
 dialog.confirm form { display: grid; gap: 12px; }
