@@ -85,11 +85,13 @@ export class ClinicData {
   static STATUSES = {
     held: {label: "Bed held", tone: "cobalt", needsYou: false, open: true},
     waiting: {label: "Waiting", tone: "danfo", needsYou: true, open: true},
-    declined: {label: "All declined", tone: "muted", needsYou: true, open: true},
-    blocked: {label: "Blocked", tone: "dashed", needsYou: true, open: true},
-    timeout: {label: "No reply", tone: "danfo", needsYou: true, open: true},
-    quarantined: {label: "Reply quarantined", tone: "dashed", needsYou: true, open: true},
-    handed_over: {label: "Handed over", tone: "outline", needsYou: false, open: false},
+    declined: {label: "All declined", tone: "grey", needsYou: true, open: true},
+    blocked: {label: "Blocked", tone: "ink", needsYou: true, open: true},
+    timeout: {label: "No reply", tone: "timeout", needsYou: true, open: true},
+    quarantined: {label: "Reply quarantined", tone: "ink", needsYou: true, open: true},
+    handed_over: {label: "Handed over", tone: "plain", needsYou: false, open: false},
+    // The live run before any hospital holds a bed or is waiting to answer.
+    searching: {label: "Searching", tone: "plain", needsYou: true, open: true},
   };
 
   /**

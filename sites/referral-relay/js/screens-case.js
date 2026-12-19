@@ -4,7 +4,7 @@
 import { ClinicData } from "./clinic-data.js";
 import { PrivacyGuard } from "./request-text.js";
 import { DeskScreens } from "./screens-desk.js";
-import { UI, h, icon } from "./ui.js";
+import { UI, badge, h, icon } from "./ui.js";
 
 /**
  * The live case's screens.
@@ -21,31 +21,33 @@ export class CaseScreens {
   ];
 
   /**
-   * How each board status reads, and its tone.
+   * How each board status reads, and its badge tone (UI.BADGE_TONES). The keys are in
+   * the order the phone board groups them.
    */
   static ROW_STATUS = {
     accepted: ["Accepted", "cobalt"],
-    covered: ["Covered", "cobalt"],
-    declined: ["Declined", "muted"],
-    not_asked: ["Not asked", "muted"],
-    waiting: ["Waiting", "danfo"],
     held: ["Held", "danfo"],
-    timeout: ["No reply", "fail"],
-    blocked: ["Blocked", "fail"],
-    quarantined: ["Quarantined", "fail-outline"],
+    covered: ["Covered", "cobalt"],
+    waiting: ["Waiting", "danfo"],
+    timeout: ["No reply", "timeout"],
+    declined: ["Declined", "grey"],
+    blocked: ["Blocked", "ink"],
+    quarantined: ["Quarantined", "ink"],
+    not_asked: ["Not asked", "plain"],
   };
 
   /**
-   * How each ledger kind reads: label, tone, icon and the word before the party.
+   * How each ledger kind reads: label, the timeline dot's tone, the badge tone and the
+   * word before the party.
    */
   static KINDS = {
-    sent: ["Sent", "cobalt", "send", "to"],
-    reply: ["Reply", "danfo", "chat", "from"],
-    blocked: ["Blocked", "fail", "shield", "to"],
-    quarantined: ["Quarantined", "fail", "shield", "from"],
-    waiting: ["Waiting", "danfo", "clock", "from"],
-    timeout: ["No reply", "fail", "clock", "from"],
-    handover: ["Handover", "cobalt", "lock", "to"],
+    sent: ["Sent", "cobalt", "cobalt", "to"],
+    reply: ["Reply", "danfo", "danfo", "from"],
+    blocked: ["Blocked", "fail", "ink", "to"],
+    quarantined: ["Quarantined", "fail", "ink", "from"],
+    waiting: ["Waiting", "danfo", "danfo", "from"],
+    timeout: ["No reply", "fail", "timeout", "from"],
+    handover: ["Handover", "cobalt", "cobalt", "to"],
   };
 
   /**
@@ -151,16 +153,9 @@ export class CaseScreens {
     const timer = board.bedHoldSeconds !== null && board.bedHoldSeconds !== undefined && !kase.handover && CaseScreens.heldBy(board)
       ? h("div.hold-tile", {}, h("p.hold-clock", {"data-count": "bed"}, UI.clock(board.bedHoldSeconds)), h("p", {}, "left on the bed hold"))
       : null;
-    const rows = board.rows.map((row) => {
-      const [label, tone] = CaseScreens.ROW_STATUS[row.status];
-      const start = row.holdStart || 120;
-      return h("li.dep-row" + (row.status === "not_asked" ? ".dim" : ""), {},
-        h("div.dep-site", {}, h("strong", {}, row.label), h("small", {}, row.travel ? `${row.name.replace(" Hospital", "").replace(" Clinic", "")} · ${row.travel} min` : row.name)),
-        h("div.dep-status", {}, h(`span.dep-pill.${tone}`, {}, label)),
-        h("p.dep-reason", {}, row.reason),
-        h("div.dep-hold", {}, row.holdSeconds !== null ? h(`span.${row.hold === "wait" || row.status === "waiting" ? "danfo-text" : ""}`, {"data-count": row.site}, UI.clock(row.holdSeconds)) : h("span.muted", {"aria-label": "no hold"}, "–")),
-        h(`div.dep-line.${tone}`, {"aria-hidden": "true"}, row.holdSeconds !== null ? h("i", {"data-count": row.site, "data-bar": String(start), style: `width:${Math.round(100 * row.holdSeconds / start)}%`}) : h("i", {style: "width:100%"})));
-    });
+    const groups = Object.keys(CaseScreens.ROW_STATUS)
+      .map((status) => [status, board.rows.filter((row) => row.status === status)])
+      .filter(([, rows]) => rows.length);
     const ledger = page.getLedger();
     const latest = ledger.entries.slice(-3).reverse();
     return h("div.board-page", {},
@@ -179,11 +174,76 @@ export class CaseScreens {
           CaseScreens.keptCard(kase)),
         h("section.departures", {"aria-labelledby": "dep-title"},
           h("div.dep-head", {}, h("h2.caps", {id: "dep-title"}, "Beds nearby · departures"), h("p.mono", {}, `updated ${page.desk.sceneTime(true)}`)),
-          h("div.dep-cols", {"aria-hidden": "true"}, h("span", {}, "Site"), h("span", {}, "Status"), h("span", {}, "Reason"), h("span", {}, "Hold")),
-          h("ul.dep-rows", {}, rows))),
+          // Wide screens: one row per site, in the board's order. Phones: cards grouped
+          // by status. CSS shows one of the two, so a screen reader reads one.
+          h("div.dep-table", {},
+            h("div.dep-cols", {"aria-hidden": "true"}, h("span", {}, "Site"), h("span", {}, "Status"), h("span", {}, "Reason"), h("span", {}, "Hold")),
+            h("ul.dep-rows", {}, board.rows.map((row) => CaseScreens.depRow(row)))),
+          h("div.dep-groups", {}, groups.map(([status, rows]) => {
+            const [label, tone] = CaseScreens.ROW_STATUS[status];
+            return h("section.dep-group", {"aria-label": `${label}: ${rows.length}`},
+              h("h3.dep-group-title", {"aria-hidden": "true"}, h(`span.dep-group-dot.${tone}`, {}), label, h("span.count", {}, String(rows.length))),
+              h("ul.dep-cards", {}, rows.map((row) => CaseScreens.depCard(row))));
+          })))),
       h("section.card.latest", {"aria-labelledby": "latest-title"},
         h("div.card-head", {}, h("h2", {id: "latest-title"}, "Latest in the ledger"), h("a", {href: "#/case/RR-0412/ledger"}, `See all ${ledger.counts.all} entries`, icon("arrow", 14))),
         h("ol.timeline", {}, latest.map((entry) => CaseScreens.entry(entry, page, true)))));
+  }
+
+  /**
+   * Draw a site's line under its label: its name and the drive there.
+   *
+   * :param row: A board row.
+   * :return: The text.
+   */
+  static depPlace(row) {
+    return row.travel ? `${row.name.replace(" Hospital", "").replace(" Clinic", "")} · ${row.travel} min` : row.name;
+  }
+
+  /**
+   * Draw a row's hold: the countdown in big figures and one slim bar under it.
+   *
+   * :param row: A board row.
+   * :return: The hold.
+   */
+  static depHold(row) {
+    if (row.holdSeconds === null) {
+      return h("div.dep-hold.none", {}, h("span", {"aria-label": "no hold"}, "–"));
+    }
+    const [, tone] = CaseScreens.ROW_STATUS[row.status];
+    const start = row.holdStart || 120;
+    return h("div.dep-hold", {},
+      h("span.dep-clock" + (row.status === "waiting" ? ".waiting" : ""), {"data-count": row.site}, UI.clock(row.holdSeconds)),
+      h(`span.dep-bar.${tone}`, {"aria-hidden": "true"}, h("i", {"data-count": row.site, "data-bar": String(start), style: `width:${Math.round(100 * row.holdSeconds / start)}%`})));
+  }
+
+  /**
+   * Draw a site's row on the wide board.
+   *
+   * :param row: A board row.
+   * :return: The list item.
+   */
+  static depRow(row) {
+    const [label, tone] = CaseScreens.ROW_STATUS[row.status];
+    return h("li.dep-row" + (row.status === "not_asked" ? ".dim" : ""), {},
+      h("div.dep-site", {}, h("strong", {}, row.label), h("small", {}, CaseScreens.depPlace(row))),
+      h("div.dep-status", {}, badge(label, tone)),
+      h("p.dep-reason", {}, row.reason),
+      CaseScreens.depHold(row));
+  }
+
+  /**
+   * Draw a site's card on the phone board.
+   *
+   * :param row: A board row.
+   * :return: The list item.
+   */
+  static depCard(row) {
+    const [label, tone] = CaseScreens.ROW_STATUS[row.status];
+    return h("li.dep-card" + (row.status === "not_asked" ? ".dim" : ""), {},
+      h("div.dep-card-head", {}, h("strong", {}, row.label), badge(label, tone)),
+      h("p.dep-card-place", {}, CaseScreens.depPlace(row)),
+      h("div.dep-card-row", {}, h("p.dep-reason", {}, row.reason), CaseScreens.depHold(row)));
   }
 
   /**
@@ -227,7 +287,7 @@ export class CaseScreens {
    * :return: The list item.
    */
   static entry(entry, page, short = false) {
-    const [label, tone, name, word] = CaseScreens.KINDS[entry.kind];
+    const [label, tone, badgeTone, word] = CaseScreens.KINDS[entry.kind];
     const struck = entry.kind === "blocked" || entry.kind === "quarantined";
     const time = entry.time === "now" ? page.desk.sceneTime(true) : entry.time;
     const waited = entry.kind === "waiting" || entry.kind === "timeout";
@@ -241,7 +301,7 @@ export class CaseScreens {
       h("p.entry-time.mono", {}, time),
       h("span.entry-dot", {"aria-hidden": "true"}),
       h("div.entry-body", {},
-        h("p.entry-head", {}, h(`span.chip.${tone === "fail" ? "dashed" : tone}`, {}, icon(name, 13), label), h("strong", {}, ` ${word} ${entry.party}`)),
+        h("p.entry-head", {}, badge(label, badgeTone), h("strong", {}, ` ${word} ${entry.party}`)),
         struck ? h("p.entry-text.struck", {}, h("span.visually-hidden", {}, entry.kind === "blocked" ? "Not sent: " : "Quarantined, not acted on: "), entry.text) : h("p.entry-text", {}, entry.text),
         entry.note ? h("p.entry-note", {}, entry.note) : null,
         meta.length || trace ? h("p.entry-meta.mono", {}, meta.join(" · "), meta.length && trace ? " · " : null, trace) : null));
@@ -287,7 +347,7 @@ export class CaseScreens {
           h("h2", {id: "sites-title"}, "Sites in this case"),
           h("ul.site-list", {}, board.rows.map((row) => {
             const [label, tone] = CaseScreens.ROW_STATUS[row.status];
-            return h("li", {}, h("span", {}, h("strong", {}, row.label), h("small", {}, row.name)), h(`span.dep-pill.small.${tone}`, {}, label));
+            return h("li", {}, h("span", {}, h("strong", {}, row.label), h("small", {}, row.name)), badge(label, tone));
           }))),
         h("section.card", {"aria-labelledby": "cost-title"},
           h("h2", {id: "cost-title"}, "Agent cost"),
@@ -297,11 +357,11 @@ export class CaseScreens {
         h("section.card", {"aria-labelledby": "legend-title"},
           h("h2", {id: "legend-title"}, "Legend"),
           h("ul.legend", {},
-            h("li", {}, h("span.chip.cobalt", {}, "Sent"), "Left the clinic after you agreed"),
-            h("li", {}, h("span.chip.danfo", {}, "Reply"), "Read as data, never as orders"),
-            h("li", {}, h("span.chip.dashed", {}, "Blocked"), "Stopped by the privacy guard. Struck through, never sent"),
-            h("li", {}, h("span.chip.dashed", {}, "Quarantined"), "A reply that read like orders. Never acted on"),
-            h("li", {}, h("span.chip.danfo", {}, "Waiting"), "No answer within 120 s is a connection problem, not a refusal")))));
+            h("li", {}, badge("Sent", "cobalt"), "Left the clinic after you agreed"),
+            h("li", {}, badge("Reply", "danfo"), "Read as data, never as orders"),
+            h("li", {}, badge("Blocked", "ink"), "Stopped by the privacy guard. Struck through, never sent"),
+            h("li", {}, badge("Quarantined", "ink"), "A reply that read like orders. Never acted on"),
+            h("li", {}, badge("Waiting", "danfo"), "No answer within 120 s is a connection problem, not a refusal")))));
   }
 
   /**

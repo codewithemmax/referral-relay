@@ -4,7 +4,7 @@ import { ClinicActions } from "./clinic-actions.js";
 import { ClinicData } from "./clinic-data.js";
 import { DeskScreens } from "./screens-desk.js";
 import { NetworkCheck } from "./network-check.js";
-import { h, icon } from "./ui.js";
+import { badge, h, icon } from "./ui.js";
 
 /**
  * The network and privacy screens.
@@ -121,7 +121,17 @@ export class NetworkScreens {
         partner.slow ? h("span.small.danfo-text", {}, "Its bed desk is slow today: answers take about 3 min.") : null),
       h("a.mono.site-manifest", {href: manifest, target: "_blank", rel: "noopener"}, manifest.replace(/^https?:\/\//, "")),
       h("span.site-actions", {"data-actions": id}, NetworkScreens.actionCount(result)),
-      h(`span.chip.${status.tone}`, {"data-status": id, title: result && !result.ok ? result.reason : null}, icon(status.tone === "cobalt" ? "check_circle" : "clock", 13), status.text));
+      badge(status.text, NetworkScreens.tone(status), {"data-status": id, title: result && !result.ok ? result.reason : null}));
+  }
+
+  /**
+   * The badge tone for a directory check.
+   *
+   * :param status: What NetworkCheck.status() gave.
+   * :return: A badge tone.
+   */
+  static tone(status) {
+    return status.tone === "muted" ? "plain" : status.tone;
   }
 
   /**
@@ -160,7 +170,7 @@ export class NetworkScreens {
         h("div.site-name", {}, h("a", {href: "#/network/card"}, "Referral Relay · Ajegunle Clinic"), h("span", {}, "This site. Asks the others for beds.")),
         h("a.mono.site-manifest", {href: "./agent-manifest.json", target: "_blank", rel: "noopener"}, `${self.replace(/^https?:\/\//, "")}/agent-manifest.json`),
         h("span.site-actions", {}, `${ClinicActions.definitions(() => page).length} actions`),
-        h("span.chip.cobalt", {}, icon("pin", 13), "You are here"))));
+        badge("You are here", "cobalt"))));
     const count = String(NetworkScreens.requestsToday(page)).padStart(6, "0");
     const snippet = `<a href="${self}/agent-manifest.json"><img src="${self}/img/speaks-agent.svg" width="88" height="31" alt="Speaks agent"></a>`;
     const ring = ["referral_relay", ...Object.keys(ClinicData.PARTNERS)];
@@ -384,7 +394,7 @@ export class NetworkScreens {
       body: [
         DeskScreens.heading([["Privacy", null]], injectionOnly ? "Injection blocked" : "Guard log", "The privacy guard reads every message before it leaves, and every reply before the agent sees it."),
         h("ol.guard-list", {}, items.map((item) => h("li.card", {},
-          h("div.card-head", {}, h("h2", {}, h("span.chip.dashed", {}, icon("shield", 13), item.label), ` ${item.to}`), h("span.mono.small", {}, item.time)),
+          h("div.card-head", {}, h("h2", {}, badge(item.label, "ink"), ` ${item.to}`), h("span.mono.small", {}, item.time)),
           h("blockquote.exact.struck", {}, h("span.visually-hidden", {}, "Never sent or acted on: "), item.text),
           h("p", {}, item.why),
           h("button.button.small", {type: "button", onclick: () => {
