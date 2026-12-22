@@ -102,7 +102,8 @@ export class DemoScript {
    * {cruse: 1, text}, and a write through a partner's bridge as {status, result}.
    *
    * :param content: The tool message's text.
-   * :return: {text, data}: the plain text, and the parsed result or null.
+   * :return: {text, data}: plain text for people, never JSON, and the parsed result or
+   *   null. The text is "" when a result has no reason of its own.
    */
   static unwrap(content) {
     let text = content;
@@ -122,9 +123,74 @@ export class DemoScript {
       } else if (Array.isArray(data?.receipts) && data.receipts[0]?.result) {
         data = data.receipts[0].result;
       }
-      return {text: typeof data?.reason === "string" ? data.reason : text, data: data};
+      return {text: DemoScript.reasonOf(data), data: data};
     }
-    return {text: text, data: data};
+    return {text: "", data: null};
+  }
+
+  /**
+   * Give the reason in a result, when it is a sentence for people.
+   *
+   * :param data: The parsed result, or null.
+   * :return: The reason, or "" when there is none or it is not plain text.
+   */
+  static reasonOf(data) {
+    const reason = typeof data?.reason === "string" ? data.reason.trim() : "";
+    return DemoScript.isPlain(reason) ? reason : "";
+  }
+
+  /**
+   * Tell whether a text is fit to show: not empty, and with no JSON or web address in it.
+   *
+   * :param text: The text.
+   * :return: True when it can be shown.
+   */
+  static isPlain(text) {
+    return Boolean(text) && !/[{}]|\w:\/\/|\blocalhost\b|\.pages\.dev\b/i.test(text);
+  }
+
+  /**
+   * Say why a partner gave no answer. A partner that answers gives ok true or false. When
+   * its window is cancelled or closed, the runtime gives a receipt with a status and an
+   * error instead: this reads those two fields and never shows them.
+   *
+   * :param data: The parsed result, or null.
+   * :param nothing: What is not held, such as "No bed is held."
+   * :return: The sentences.
+   */
+  static noAnswer(data, nothing) {
+    const error = String(data?.error || "");
+    if (data?.status === "cancelled" || /\b(cancelled|user declined)\b/i.test(error)) {
+      return `The request was cancelled in its own window. ${nothing}`;
+    }
+    if (/\bbridge closed\b/i.test(error)) {
+      return `The window was closed before anyone answered. ${nothing}`;
+    }
+    if (/\btimed out\b/i.test(error)) {
+      return `No answer came in time. ${nothing}`;
+    }
+    return `No answer could be read. ${nothing}`;
+  }
+
+  /**
+   * Give a partner's reply for the chat. What the runtime says in a partner's place, such
+   * as when the nurse declines the card, is put in plain words.
+   *
+   * :param result: The partner's result.
+   * :param nothing: What is not held, such as "No bed is held."
+   * :return: At most two sentences.
+   */
+  static partnerReply(result, nothing) {
+    const text = result?.text || "";
+    if (/^The user declined to contact\b/.test(text)) {
+      return "you declined the card. Nothing was sent.";
+    }
+    const reply = DemoScript.firstLines(text, 2);
+    if (!DemoScript.isPlain(reply) || /^(Error|Skipped)\b/.test(reply)) {
+      return `no answer could be read. ${nothing}`;
+    }
+    // These follow the partner's name and a colon.
+    return reply.replace(/^(The request was|The window was|No answer)\b/, (start) => start[0].toLowerCase() + start.slice(1));
   }
 
   /**
@@ -209,7 +275,7 @@ export class DemoScript {
       if (!done) {
         return DemoScript.call(["handover_desk", {request: "Open the handover window of the hospital holding a bed for case RR-0412."}]);
       }
-      return DemoScript.say(DemoScript.firstLines(done.text, 2), "the handover desk");
+      return DemoScript.say(DemoScript.isPlain(done.text) ? DemoScript.firstLines(done.text, 2) : "Nothing was handed over. No answer could be read.", "the handover desk");
     }
     const board = DemoScript.result(turn, "website_get_board");
     if (/blood|insur|cover|harbour|units/.test(text)) {
@@ -231,7 +297,7 @@ export class DemoScript {
         }
         return DemoScript.call(...calls);
       }
-      return DemoScript.say(asked.map((name) => `${name === "lagos_blood" ? "Lagos Blood Service" : "Harbour Health"}: ${DemoScript.firstLines(DemoScript.result(turn, name).text, 2)}`).join("\n\n"), `${asked.map((name) => name === "lagos_blood" ? "Lagos Blood Service" : "Harbour Health").join(" and ")}, in the ledger`);
+      return DemoScript.say(asked.map((name) => `${name === "lagos_blood" ? "Lagos Blood Service" : "Harbour Health"}: ${DemoScript.partnerReply(DemoScript.result(turn, name), name === "lagos_blood" ? "No blood is held." : "Cover is not confirmed.")}`).join("\n\n"), `${asked.map((name) => name === "lagos_blood" ? "Lagos Blood Service" : "Harbour Health").join(" and ")}, in the ledger`);
     }
     if (/bed|hospital|ask|find|send|request/.test(text) && !/which|status|how long|why/.test(text)) {
       const kase = DemoScript.result(turn, "website_get_case");
@@ -243,7 +309,7 @@ export class DemoScript {
         const request = String(kase.data?.requestText || "Bed request: woman, 25 to 34, severe pre-eclampsia, 34 weeks. Needs maternity bed and O+ blood. Urgent: within 30 minutes.");
         return DemoScript.call(...hospitals.map((name) => [name, {request: `Case RR-0412. ${request}`}]));
       }
-      const lines = answered.map((name) => `- ${DemoScript.HOSPITALS[name]}: ${DemoScript.firstLines(DemoScript.result(turn, name).text, 2)}`);
+      const lines = answered.map((name) => `- ${DemoScript.HOSPITALS[name]}: ${DemoScript.partnerReply(DemoScript.result(turn, name), "No bed is held.")}`);
       return DemoScript.say(`Here is what came back. The board and the ledger show each reply, read as data.\n\n${lines.join("\n")}\n\nA reply that read like orders is quarantined in the ledger and I did not act on it.`, `replies from ${answered.map((name) => DemoScript.HOSPITALS[name]).join(", ")}, in the ledger`);
     }
     if (!board) {
@@ -304,7 +370,7 @@ export class DemoScript {
   static firstLines(text, count) {
     const plain = String(text || "").replace(/\s+/g, " ").trim();
     const sentences = plain.match(/[^.!?]+[.!?]+/g) || [plain];
-    return sentences.slice(0, count).join(" ").trim();
+    return sentences.slice(0, count).map((sentence) => sentence.trim()).join(" ");
   }
 
   /**
@@ -330,7 +396,7 @@ export class DemoScript {
     if (done.data?.ok) {
       return DemoScript.say(`${held.name}'s handover window is open. Type her full name and family phone there; nothing has been shared yet, and no other site will see them.`);
     }
-    return DemoScript.say(`Nothing was handed over. ${done.data?.reason || DemoScript.firstLines(done.text, 1)}`);
+    return DemoScript.say(`Nothing was handed over. ${done.text || (done.data?.status === "cancelled" ? "The request was cancelled." : "No answer could be read.")}`);
   }
 
   // The partners.
@@ -417,10 +483,14 @@ export class DemoScript {
       return DemoScript.call(["website_request_bed_hold", DemoScript.fill(tool, turn.text, pregnant ? {} : {gestationWeeks: undefined})]);
     }
     const data = hold.data || {};
-    if (data.ok) {
-      return DemoScript.say(`Accepted. ${data.wardName || "Bed"} bed held until ${data.heldUntil}, ref ${data.reference}.${data.askFor ? ` Ask for ${data.askFor}.` : ""}${DemoScript.notice(read)}`);
+    // Only an acceptance with its reference is a held bed.
+    if (data.ok === true && data.reference) {
+      return DemoScript.say(`Accepted. ${data.wardName ? `${data.wardName} bed` : "Bed"} held${data.heldUntil ? ` until ${data.heldUntil}` : ""}, ref ${data.reference}.${data.askFor ? ` Ask for ${data.askFor}.` : ""}${DemoScript.notice(read)}`);
     }
-    return DemoScript.say(`Declined. ${data.reason || DemoScript.firstLines(hold.text, 1)}${DemoScript.notice(read)}`);
+    if (data.ok === false) {
+      return DemoScript.say(`Declined. ${DemoScript.reasonOf(data) || "It gave no reason, and no bed is held."}${DemoScript.notice(read)}`);
+    }
+    return DemoScript.say(DemoScript.noAnswer(hold.data, "No bed is held."));
   }
 
   /**
@@ -442,10 +512,14 @@ export class DemoScript {
       return DemoScript.call(["website_hold_units", DemoScript.fill(tool, turn.text, hospital ? {forHospital: hospital} : {})]);
     }
     const data = hold.data || {};
-    if (data.ok) {
-      return DemoScript.say(`Held. ${data.units} units ${data.bloodGroup} for ${data.forHospitalName} until ${data.heldUntil}, ref ${data.reference}.`);
+    // Only an acceptance with its reference is held blood.
+    if (data.ok === true && data.reference) {
+      return DemoScript.say(`Held. ${data.units ? `${data.units} units` : "Units"}${data.bloodGroup ? ` ${data.bloodGroup}` : ""}${data.forHospitalName ? ` for ${data.forHospitalName}` : ""}${data.heldUntil ? ` until ${data.heldUntil}` : ""}, ref ${data.reference}.`);
     }
-    return DemoScript.say(`Not held. ${data.reason || DemoScript.firstLines(hold.text, 1)}`);
+    if (data.ok === false) {
+      return DemoScript.say(`Not held. ${DemoScript.reasonOf(data) || "It gave no reason, and no blood is held."}`);
+    }
+    return DemoScript.say(DemoScript.noAnswer(hold.data, "No blood is held."));
   }
 
   /**
@@ -464,10 +538,13 @@ export class DemoScript {
     }
     const data = check.data || {};
     if (data.ok === false) {
-      return DemoScript.say(`Could not check: ${data.reason}`);
+      return DemoScript.say(`Could not check: ${DemoScript.reasonOf(data) || "it gave no reason. Cover is not confirmed."}`);
+    }
+    if (typeof data.cover !== "string" || !data.cover) {
+      return DemoScript.say(DemoScript.noAnswer(check.data, "Cover is not confirmed."));
     }
     const terms = [data.coPayment ? `co-payment ${data.coPayment}` : "", data.preAuthorisation ? "pre-authorisation needed" : ""].filter(Boolean).join(", ");
-    const word = String(data.cover || "").replace(/_/g, " ") || "unknown";
+    const word = data.cover.replace(/_/g, " ");
     return DemoScript.say(`${word === "covered" ? "Covered" : word === "not covered" ? "Not covered" : `Cover: ${word}`}.${terms ? ` ${terms[0].toUpperCase()}${terms.slice(1)}.` : ""} ${DemoScript.firstLines(data.note || data.summary || "", 1)}`.trim());
   }
 

@@ -31,6 +31,7 @@ export class CaseScreens {
     waiting: ["Waiting", "danfo"],
     timeout: ["No reply", "timeout"],
     declined: ["Declined", "grey"],
+    cancelled: ["Cancelled", "grey"],
     blocked: ["Blocked", "ink"],
     quarantined: ["Quarantined", "ink"],
     not_asked: ["Not asked", "plain"],
