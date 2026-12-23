@@ -478,6 +478,12 @@ export class ClinicPage {
     const notice = document.querySelector(".demo-notice");
     document.documentElement.style.setProperty("--rr-notice-height", drawer && notice ? `${notice.offsetHeight}px` : "0px");
     this.slidePills(true);
+    // On a phone the tabs scroll sideways: bring the open one into view.
+    const tab = this.root.querySelector(".tab.on");
+    if (tab && ClinicPage.phone()) {
+      const list = tab.parentElement;
+      list.scrollLeft += tab.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    }
     this.placeAssistant(focused);
     this.root.dataset.route = this.route;
     if (sameRoute) {

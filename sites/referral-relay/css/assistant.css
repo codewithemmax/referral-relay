@@ -89,7 +89,16 @@ body > dialog button { margin-right: 8px; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {
-  .assistant-panels { grid-template-columns: 1fr; }
+  /* iOS zooms the page into any field with text under 16px. */
+  #agent-app input, #agent-app select, #agent-app textarea { font-size: 16px; }
+  #agent-app .ns-chat button { min-height: 40px; }
+  /* The chat and its message box fit on the screen together. */
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(600px, 75vh); height: min(600px, 75dvh); min-height: 380px; }
+  .assistant-panels { grid-template-columns: minmax(0, 1fr); }
+  /* The chat's first message says the same, so the chat starts higher up. */
+  .assistant > h2 + p { display: none; }
+  .assistant-note { font-size: 13px; line-height: 1.45; }
+  #assistant-status { margin: 8px 0; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }

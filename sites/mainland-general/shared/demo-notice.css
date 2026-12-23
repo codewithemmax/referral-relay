@@ -104,14 +104,27 @@
   outline-offset: 2px;
 }
 
-/* Phones: no time tiles. The sentence wraps; the button sits under it. */
+/* Phones: no time tiles. The sentence wraps beside the button, so the bar stays short. */
 @media (max-width: 760px) {
   .demo-time {
     display: none;
   }
 
   .demo-notice-text {
-    flex-basis: 100%;
+    flex: 1 1 0;
+  }
+
+  .demo-notice {
+    flex-wrap: nowrap;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  .demo-how {
+    flex: none;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
   }
 }
 
