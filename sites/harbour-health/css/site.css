@@ -73,3 +73,14 @@ button:hover { background: var(--site-primary-hover); }
   .hero-row { grid-template-columns: 1fr; gap: 24px; padding-top: 28px; padding-bottom: 28px; }
   h1 { font-size: 32px; }
 }
+
+@media (max-width: 760px) {
+  /* Without minmax(0, …) the filter's long options widened the whole page. */
+  .content { grid-template-columns: minmax(0, 1fr); }
+  .filter { max-width: 100%; }
+  .filter select { flex: 1; min-width: 0; }
+  .plans, .desk { grid-template-columns: minmax(0, 1fr); }
+  .site-header nav a { padding: 8px 7px; font-size: 15px; }
+  .site-header nav { margin-left: -7px; }
+  input, select { font-size: 16px; }
+}

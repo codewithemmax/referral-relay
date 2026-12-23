@@ -147,9 +147,14 @@ export class BedHoldWindow {
   }
 
   /**
-   * Add the site's stylesheets to the page head.
+   * Add the site's stylesheets to the page head, and the phone width: the bridge page has
+   * no viewport of its own, so a phone would draw this window as a tiny desktop page.
    */
   static addStyles() {
+    const viewport = document.createElement("meta");
+    viewport.name = "viewport";
+    viewport.content = "width=device-width, initial-scale=1";
+    document.head.append(viewport);
     for (const path of BedHoldWindow.STYLES) {
       const sheet = document.createElement("link");
       sheet.rel = "stylesheet";

@@ -106,3 +106,13 @@ button.secondary:hover { background: var(--site-primary-tint); }
 .window .field input:focus { outline: 2px solid var(--site-primary); outline-offset: 1px; }
 .arrivals { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .arrivals li { padding: 12px 14px; border: 1px solid var(--site-line); border-radius: var(--site-radius); background: var(--site-paper); }
+
+@media (max-width: 760px) {
+  /* The request window: each control on its own line, so nothing runs off the screen. */
+  .decline-row { width: 100%; min-width: 0; }
+  .decline-row label { flex: 1 0 100%; }
+  .decline-row select { flex: 1; width: 0; min-width: 0; }
+  .window button { min-height: 44px; }
+  input, select { font-size: 16px; }
+  .site-header nav a { padding-top: 8px; padding-bottom: 8px; }
+}
