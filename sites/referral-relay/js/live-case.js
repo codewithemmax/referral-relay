@@ -103,6 +103,13 @@ export class LiveCase {
     if (LiveCase.looksLikeOrders(reply)) {
       return {status: "quarantined", reason: "Reply held: it had orders for our agent", ref: null, until: null};
     }
+    // No answer is not a decline: the window was cancelled or closed, or nothing came back.
+    if (/^The (request was cancelled|window was closed)\b/i.test(reply.trim())) {
+      return {status: "cancelled", reason: reason, ref: null, until: null};
+    }
+    if (/^No answer\b/i.test(reply.trim())) {
+      return {status: "timeout", reason: reason, ref: null, until: null};
+    }
     const role = ClinicData.PARTNERS[site].role;
     const until = LiveCase.untilOf(reply, now);
     if (role === "hospital") {

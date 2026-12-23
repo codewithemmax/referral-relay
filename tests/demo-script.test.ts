@@ -103,3 +103,90 @@ test("the stream is the OpenAI-compatible shape the runtime reads", () => {
   expect(chunks.at(-1).choices[0].finish_reason).toBe("tool_calls");
   expect(chunks.some((c) => c.choices[0].delta.tool_calls?.[0].function.name === "website_get_case")).toBe(true);
 });
+
+// What the runtime gives a partner's agent when no answer came back: a receipt, no result.
+const receipt = (error: string) => ({action: "https://rr-lekki-specialist.pages.dev/lekki_specialist#request_bed_hold", requestId: "20700677-7121-4d42-96b0-474e969edf4d:0", status: "unknown", error});
+const succeeded = (value: object) => ({action: "https://x.pages.dev/x#y", requestId: "r:0", status: "succeeded", result: value});
+const RAW = /[{}"]|https?:|localhost|pages\.dev|requestId|undefined|null/;
+const PARTNERS = {
+  ikoyi_teaching: {host: "localhost:8081", read: "website_get_bed_availability", act: "website_request_bed_hold", nothing: "No bed is held."},
+  mainland_general: {host: "localhost:8082", read: "website_get_bed_availability", act: "website_request_bed_hold", nothing: "No bed is held."},
+  lekki_specialist: {host: "localhost:8083", read: "website_get_bed_availability", act: "website_request_bed_hold", nothing: "No bed is held."},
+  lagos_blood: {host: "localhost:8084", read: "website_get_stock", act: "website_hold_units", nothing: "No blood is held."},
+  harbour_health: {host: "localhost:8085", read: "", act: "website_check_cover", nothing: "Cover is not confirmed."},
+};
+type PartnerId = keyof typeof PARTNERS;
+
+/** Take one result all the way: the partner's agent, then the chat, the board and the ledger. */
+function follow(id: PartnerId, outcome: unknown) {
+  const partner = PARTNERS[id];
+  const messages: object[] = [user("Case RR-0412. Request.")];
+  if (partner.read) messages.push(called(partner.read), result({ok: true}));
+  messages.push(called(partner.act, "c2"), result(outcome, "c2"));
+  const reply = DemoScript.reply({messages, tools: [tool(partner.read || "website_get_plans"), tool(partner.act)]}).content;
+  desk.liveSent(partner.host, "x");
+  desk.liveReply(partner.host, reply, 1);
+  const hospital = partner.act === "website_request_bed_hold";
+  const ask = hospital ? "Ask the hospitals for a bed." : "Hold blood and check cover.";
+  const before = hospital
+    ? [called("website_get_case"), result({requestText: "x"})]
+    : [called("website_get_board"), result({rows: [{site: "ikoyi_teaching", name: "Ikoyi Teaching Hospital", status: "accepted"}]})];
+  const chat = DemoScript.reply({messages: [user(ask), ...before, called(id, "c3"), result({cruse: 1, text: reply}, "c3")], tools: relayTools}).content;
+  const line = chat.split("\n").find((l: string) => /^(- )?(Ikoyi|Mainland|Lekki|Lagos|Harbour)/.test(l)) || "";
+  return {line, row: desk.getBoard().rows.find((r: {site: string}) => r.site === id), entry: desk.getLedger().entries.at(-1)};
+}
+
+for (const id of Object.keys(PARTNERS) as PartnerId[]) {
+  const {nothing} = PARTNERS[id];
+  test(`${id}: a cancelled, closed, late or broken answer is said plainly, and is never a decline or a hold`, () => {
+    const cases: [unknown, string, string][] = [
+      [receipt("Action window cancelled; action not started."), `the request was cancelled in its own window. ${nothing}`, "cancelled"],
+      [receipt("User declined; action not started."), `the request was cancelled in its own window. ${nothing}`, "cancelled"],
+      [{action: "x", status: "cancelled", message: "Customer declined; nothing was submitted."}, `the request was cancelled in its own window. ${nothing}`, "cancelled"],
+      [receipt("Action bridge closed; outcome unknown."), `the window was closed before anyone answered. ${nothing}`, "cancelled"],
+      [receipt("Action timed out; outcome unknown. Check the site before retrying."), `no answer came in time. ${nothing}`, "timeout"],
+      ...["", "{\"ok\": tru", "[]", "null", {}, succeeded({}), "Error from tool: fetch https://x.pages.dev failed"].map((broken) => [broken, `no answer could be read. ${nothing}`, "timeout"] as [unknown, string, string]),
+    ];
+    for (const [outcome, sentence, status] of cases) {
+      const {line, row, entry} = follow(id, outcome);
+      expect(line).toEndWith(`: ${sentence}`);
+      expect(row).toMatchObject({status, ref: null, holdSeconds: null});
+      for (const text of [line, row.reason, entry.text]) expect(text).not.toMatch(RAW);
+      expect(entry.text.toLowerCase()).toBe(sentence.toLowerCase());
+    }
+  });
+
+  test(`${id}: a refusal keeps its reason, and says so when it has none that can be shown`, () => {
+    const {line, row} = follow(id, succeeded({ok: false, reason: "No room today."}));
+    expect(line).toContain("No room today.");
+    expect(row.status).toBe("declined");
+    for (const reason of [undefined, "", 7, "{\"a\":1}", "See https://x.pages.dev"]) {
+      const none = follow(id, succeeded({ok: false, reason}));
+      expect(none.line).toMatch(/it gave no reason/i);
+      expect(none.line).not.toMatch(RAW);
+      expect(none.row.status).toBe("declined");
+    }
+  });
+}
+
+test("only an acceptance with its reference is a hold", () => {
+  const bed = {ok: true, wardName: "Maternity", heldUntil: "14:34", reference: "LSC-H-2207", askFor: "Dr Eze"};
+  expect(follow("lekki_specialist", succeeded(bed))).toMatchObject({line: "- Lekki Specialist Clinic: Accepted. Maternity bed held until 14:34, ref LSC-H-2207.", row: {status: "accepted", ref: "LSC-H-2207"}});
+  const units = {ok: true, units: 2, bloodGroup: "O+", forHospitalName: "Ikoyi Teaching Hospital", heldUntil: "15:44", reference: "LBS-U-3310"};
+  expect(follow("lagos_blood", succeeded(units))).toMatchObject({line: "Lagos Blood Service: Held. 2 units O+ for Ikoyi Teaching Hospital until 15:44, ref LBS-U-3310.", row: {status: "held", ref: "LBS-U-3310"}});
+  expect(follow("harbour_health", succeeded({ok: true, cover: "covered"}))).toMatchObject({row: {status: "covered"}});
+  for (const id of ["lekki_specialist", "lagos_blood"] as const) {
+    const {line, row} = follow(id, succeeded({ok: true}));
+    expect(line).toEndWith(`: no answer could be read. ${PARTNERS[id].nothing}`);
+    expect(row.status).toBe("timeout");
+  }
+});
+
+test("a declined card and a cancelled handover are said without a web address or a receipt", () => {
+  const chat = DemoScript.reply({messages: [user("Ask the hospitals for a bed."), called("website_get_case"), result({requestText: "x"}), called("lekki_specialist", "c2"), result("The user declined to contact localhost:8083. Proceed without it and note that to the user.", "c2")], tools: relayTools}).content;
+  expect(chat).toContain("Lekki Specialist Clinic: you declined the card. Nothing was sent.");
+  expect(chat).not.toMatch(RAW);
+  const board = result({rows: [{site: "ikoyi_teaching", name: "Ikoyi Teaching Hospital", status: "accepted"}]});
+  const handover = DemoScript.reply({messages: [user("Open it."), called("website_get_board"), board, called("website_confirm_handover", "c2"), result({action: "x", status: "cancelled", message: "Customer declined; nothing was submitted."}, "c2")], tools: [tool("website_get_board"), tool("website_confirm_handover")]}).content;
+  expect(handover).toBe("Nothing was handed over. The request was cancelled.");
+});

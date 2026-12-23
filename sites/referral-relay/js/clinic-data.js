@@ -138,7 +138,7 @@ export class ClinicData {
 
   /**
    * Each state's board rows, ledger entries after the first, banner and hold seconds.
-   * A row's status is one of accepted, declined, waiting, timeout, held, covered,
+   * A row's status is one of accepted, declined, cancelled, waiting, timeout, held, covered,
    * blocked, quarantined, not_asked.
    */
   static STATES = {

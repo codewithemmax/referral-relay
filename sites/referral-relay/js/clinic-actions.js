@@ -50,7 +50,7 @@ export class ClinicActions {
   static getBoard(page) {
     return {
       name: "get_board",
-      description: "Read the case's departures board now: each partner site's status (accepted, declined, waiting, timeout, held, covered, blocked, quarantined or not_asked), its reason, and the seconds left on any hold. A site with no answer in 120 seconds is a connection problem, not a refusal. Call it again in each turn that needs it: holds run down.",
+      description: "Read the case's departures board now: each partner site's status (accepted, declined, cancelled, waiting, timeout, held, covered, blocked, quarantined or not_asked), its reason, and the seconds left on any hold. A site with no answer in 120 seconds is a connection problem, not a refusal. Call it again in each turn that needs it: holds run down.",
       effect: "read",
       inputSchema: {type: "object", properties: {}, additionalProperties: false},
       execute: () => page().getBoard(),
